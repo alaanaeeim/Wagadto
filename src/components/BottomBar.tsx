@@ -1,12 +1,16 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { comingSoon } from '../lib/comingSoon';
 import { colors } from '../theme';
 import { Icon, IconName } from './Icon';
 import { Txt } from './Txt';
 
-export type Tab = { label: string; icon: IconName };
+export type Tab = { label: string; icon: IconName; onPress?: () => void };
 
-/** Bottom navigation bar of the dashboards. Only the first tab has a screen so far. */
+/**
+ * Bottom navigation bar of the dashboards. The first tab is the current
+ * screen; a tab without onPress has no screen yet and says so.
+ */
 export function BottomBar({ tabs }: { tabs: Tab[] }) {
   const insets = useSafeAreaInsets();
   return (
@@ -20,6 +24,7 @@ export function BottomBar({ tabs }: { tabs: Tab[] }) {
             accessibilityRole="tab"
             accessibilityLabel={tab.label}
             accessibilityState={{ selected: active }}
+            onPress={active ? undefined : tab.onPress ?? comingSoon}
             style={styles.tab}
           >
             <View style={[styles.iconWrap, active && styles.iconActive]}>

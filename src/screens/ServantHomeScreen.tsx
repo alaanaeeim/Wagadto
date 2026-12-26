@@ -7,23 +7,32 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAuth } from '../auth/AuthProvider';
+import { BackButton } from '../components/BackButton';
 import { BottomBar } from '../components/BottomBar';
 import { Icon } from '../components/Icon';
 import { Txt } from '../components/Txt';
 import { absentKids, kids, lastMeeting, servant, today } from '../data/mock';
+import { comingSoon } from '../lib/comingSoon';
 import type { ScreenProps } from '../navigation/types';
 import { colors } from '../theme';
 
 export function ServantHomeScreen({ navigation }: ScreenProps<'ServantHome'>) {
   const insets = useSafeAreaInsets();
+  const { profile } = useAuth();
+  // The owner opens this screen as a preview, so give them a way back.
+  const canGoBack = navigation.canGoBack();
   return (
     <View style={styles.root}>
       <StatusBar barStyle="light-content" />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={[styles.header, { paddingTop: 20 + insets.top }]}>
+          {canGoBack ? (
+            <BackButton bg={colors.tealSoft} onPress={navigation.goBack} />
+          ) : null}
           <View style={styles.headerText}>
             <Txt weight="bold" style={styles.hello} accessibilityRole="header">
-              أهلًا يا {servant.name}
+              أهلًا يا {profile?.full_name ?? servant.name}
             </Txt>
             <Txt style={styles.sub}>
               خادم {servant.className}، {servant.kidsCount} مخدوم
@@ -114,7 +123,9 @@ export function ServantHomeScreen({ navigation }: ScreenProps<'ServantHome'>) {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`اتصال بأهل ${k.name.split(' ')[0]}`}
-                  onPress={() => k.phone && Linking.openURL(`tel:${k.phone}`)}
+                  onPress={() =>
+                    k.phone ? Linking.openURL(`tel:${k.phone}`) : comingSoon()
+                  }
                   style={({ pressed }) => [
                     styles.callBtn,
                     pressed && styles.pressed,
@@ -131,13 +142,15 @@ export function ServantHomeScreen({ navigation }: ScreenProps<'ServantHome'>) {
               <Txt weight="semibold" style={styles.cardTitle}>
                 المخدومين
               </Txt>
-              <Txt
-                weight="semibold"
-                style={styles.link}
-                accessibilityRole="link"
+              <Pressable
+                accessibilityRole="button"
+                onPress={comingSoon}
+                hitSlop={12}
               >
-                شوف الكل
-              </Txt>
+                <Txt weight="semibold" style={styles.link}>
+                  شوف الكل
+                </Txt>
+              </Pressable>
             </View>
             <View style={styles.kidsGrid}>
               <View style={styles.kidCell}>
@@ -184,7 +197,11 @@ export function ServantHomeScreen({ navigation }: ScreenProps<'ServantHome'>) {
           { label: 'الرئيسية', icon: 'home' },
           { label: 'المخدومين', icon: 'people' },
           { label: 'التقارير', icon: 'chart' },
-          { label: 'حسابي', icon: 'person' },
+          {
+            label: 'حسابي',
+            icon: 'person',
+            onPress: () => navigation.navigate('Account'),
+          },
         ]}
       />
     </View>
@@ -201,8 +218,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
+    gap: 12,
   },
-  headerText: { gap: 4 },
+  headerText: { flex: 1, gap: 4 },
   hello: { fontSize: 21, color: colors.white },
   sub: { fontSize: 14, color: colors.onTealMuted },
   brand: { fontSize: 28, lineHeight: 40, color: colors.gold },

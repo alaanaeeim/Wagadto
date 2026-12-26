@@ -13,6 +13,7 @@ import { Btn } from '../components/Btn';
 import { Icon } from '../components/Icon';
 import { Txt } from '../components/Txt';
 import { kid } from '../data/mock';
+import { comingSoon } from '../lib/comingSoon';
 import type { ScreenProps } from '../navigation/types';
 import { colors } from '../theme';
 
@@ -37,6 +38,7 @@ export function KidDetailsScreen({ navigation }: ScreenProps<'KidDetails'>) {
             fontSize={14}
             weight="medium"
             style={styles.editBtn}
+            onPress={comingSoon}
           />
         </View>
 

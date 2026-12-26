@@ -1,5 +1,6 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth } from '../auth/AuthProvider';
+import { AccountScreen } from '../screens/AccountScreen';
 import { AdminHomeScreen } from '../screens/AdminHomeScreen';
 import { CaptureScreen } from '../screens/CaptureScreen';
 import { KidDetailsScreen } from '../screens/KidDetailsScreen';
@@ -46,6 +47,7 @@ export function RootNavigator() {
           ) : (
             <Stack.Screen name="ServantHome" component={ServantHomeScreen} />
           )}
+          <Stack.Screen name="Account" component={AccountScreen} />
           <Stack.Screen name="KidDetails" component={KidDetailsScreen} />
           <Stack.Screen name="Capture" component={CaptureScreen} />
           <Stack.Screen name="Recognize" component={RecognizeScreen} />

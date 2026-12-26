@@ -8,6 +8,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthProvider';
 import { Icon, IconName } from '../components/Icon';
+import { SignOutButton } from '../components/SignOutButton';
 import { Txt } from '../components/Txt';
 import type { ScreenProps } from '../navigation/types';
 import { colors } from '../theme';
@@ -27,7 +28,7 @@ export function SuperAdminHomeScreen({
   navigation,
 }: ScreenProps<'SuperAdminHome'>) {
   const insets = useSafeAreaInsets();
-  const { profile, session, signOut } = useAuth();
+  const { profile, session } = useAuth();
 
   return (
     <View style={styles.root}>
@@ -45,9 +46,12 @@ export function SuperAdminHomeScreen({
               </Txt>
               <Txt style={styles.sub}>{session?.user.email}</Txt>
             </View>
-            <Txt weight="verseBold" style={styles.brand}>
-              وجدته
-            </Txt>
+            <View style={styles.headerEnd}>
+              <Txt weight="verseBold" style={styles.brand}>
+                وجدته
+              </Txt>
+              <SignOutButton />
+            </View>
           </View>
           <View style={styles.roleBadge}>
             <Icon name="shield" size={18} color={colors.ink} />
@@ -103,17 +107,6 @@ export function SuperAdminHomeScreen({
               />
             </View>
           </View>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={signOut}
-            style={({ pressed }) => [styles.signOut, pressed && styles.pressed]}
-          >
-            <Icon name="logout" size={20} color={colors.danger} />
-            <Txt weight="semibold" style={styles.signOutText}>
-              تسجيل خروج
-            </Txt>
-          </Pressable>
         </View>
       </ScrollView>
     </View>
@@ -157,6 +150,7 @@ const styles = StyleSheet.create({
   gap4: { gap: 2, flexShrink: 1 },
   hello: { fontSize: 21, color: colors.white },
   sub: { fontSize: 13, color: colors.onTealMuted },
+  headerEnd: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   brand: { fontSize: 28, lineHeight: 40, color: colors.gold },
   roleBadge: {
     alignSelf: 'flex-start',
@@ -214,17 +208,5 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   previewText: { fontSize: 15, color: colors.teal },
-  signOut: {
-    height: 52,
-    borderRadius: 16,
-    backgroundColor: colors.white,
-    borderWidth: 2,
-    borderColor: colors.danger,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  signOutText: { fontSize: 15, color: colors.danger },
   pressed: { opacity: 0.75 },
 });

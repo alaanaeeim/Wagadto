@@ -6,6 +6,7 @@ import { BackButton } from '../components/BackButton';
 import { Btn } from '../components/Btn';
 import { Icon } from '../components/Icon';
 import { Txt } from '../components/Txt';
+import { comingSoon } from '../lib/comingSoon';
 import type { ScreenProps } from '../navigation/types';
 import { colors } from '../theme';
 
@@ -126,6 +127,7 @@ export function CaptureScreen({ navigation }: ScreenProps<'Capture'>) {
           variant="camera"
           height={48}
           accessibilityLabel="قلب الكاميرا"
+          onPress={comingSoon}
           style={styles.sideBtn}
         >
           <Icon name="flip" size={23} color={colors.white} />

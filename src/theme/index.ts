@@ -23,6 +23,8 @@ export const colors = {
   cameraMuted: '#B9CCCC',
   danger: '#A23B12',
   dangerBg: '#FBE3D6',
+  // Clear red for sign out, so it stands out on the teal header.
+  signOut: '#E04545',
   warn: '#E08A5B',
   outlineOnTeal: '#8FC2BE',
 };

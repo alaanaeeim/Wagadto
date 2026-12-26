@@ -1,33 +1,25 @@
 import { StatusBar, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CameraScene } from '../components/Art';
-import { BackButton } from '../components/BackButton';
 import { Btn } from '../components/Btn';
+import { CameraHeader } from '../components/CameraHeader';
 import { Txt } from '../components/Txt';
 import { kid, session, today } from '../data/mock';
 import type { ScreenProps } from '../navigation/types';
 import { colors } from '../theme';
-import { SessionCount } from './parts/SessionCount';
 
 export function RecognizeScreen({ navigation }: ScreenProps<'Recognize'>) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <StatusBar barStyle="light-content" />
-      <View style={styles.header}>
-        <BackButton bg={colors.cameraCard} onPress={navigation.goBack} />
-        <View style={styles.headerText}>
-          <Txt
-            weight="semibold"
-            style={styles.headerTitle}
-            accessibilityRole="header"
-          >
-            غياب {kid.className}
-          </Txt>
-          <Txt style={styles.headerDate}>{today}</Txt>
-        </View>
-        <SessionCount recorded={session.recorded} total={session.total} />
-      </View>
+      <CameraHeader
+        title={`غياب ${kid.className}`}
+        date={today}
+        recorded={session.recorded}
+        total={session.total}
+        onBack={navigation.goBack}
+      />
 
       <View
         style={styles.camera}
@@ -98,16 +90,6 @@ export function RecognizeScreen({ navigation }: ScreenProps<'Recognize'>) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.camera },
-  header: {
-    padding: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  headerText: { alignItems: 'center', gap: 3 },
-  headerTitle: { fontSize: 17, color: colors.white },
-  headerDate: { fontSize: 13, color: colors.cameraMuted },
   camera: { flex: 1, minHeight: 240 },
   sheet: {
     marginTop: -28,

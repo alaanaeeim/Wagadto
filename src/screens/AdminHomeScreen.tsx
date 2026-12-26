@@ -1,21 +1,31 @@
 import { ScrollView, StatusBar, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAuth } from '../auth/AuthProvider';
+import { BackButton } from '../components/BackButton';
 import { BottomBar } from '../components/BottomBar';
 import { Btn } from '../components/Btn';
 import { Txt } from '../components/Txt';
 import { admin, classes } from '../data/mock';
+import { comingSoon } from '../lib/comingSoon';
+import type { ScreenProps } from '../navigation/types';
 import { colors } from '../theme';
 
-export function AdminHomeScreen() {
+export function AdminHomeScreen({ navigation }: ScreenProps<'AdminHome'>) {
   const insets = useSafeAreaInsets();
+  const { profile } = useAuth();
+  // The owner opens this screen as a preview, so give them a way back.
+  const canGoBack = navigation.canGoBack();
   return (
     <View style={styles.root}>
       <StatusBar barStyle="light-content" />
       <View style={[styles.header, { paddingTop: 20 + insets.top }]}>
         <View style={styles.rowTop}>
-          <View style={styles.gap4}>
+          {canGoBack ? (
+            <BackButton bg={colors.tealSoft} onPress={navigation.goBack} />
+          ) : null}
+          <View style={styles.headerText}>
             <Txt weight="bold" style={styles.hello} accessibilityRole="header">
-              أهلًا يا {admin.name}
+              أهلًا يا {profile?.full_name ?? admin.name}
             </Txt>
             <Txt style={styles.sub}>أمين مرحلة {admin.stage}</Txt>
           </View>
@@ -77,12 +87,18 @@ export function AdminHomeScreen() {
           })}
         </View>
         <View style={styles.actions}>
-          <Btn title="إضافة خادم" fontSize={15} style={styles.flex1} />
+          <Btn
+            title="إضافة خادم"
+            fontSize={15}
+            style={styles.flex1}
+            onPress={comingSoon}
+          />
           <Btn
             title="إضافة فصل"
             variant="outline"
             fontSize={15}
             style={styles.flex1}
+            onPress={comingSoon}
           />
         </View>
       </ScrollView>
@@ -92,6 +108,11 @@ export function AdminHomeScreen() {
           { label: 'الفصول', icon: 'book' },
           { label: 'الخدام', icon: 'people' },
           { label: 'التقارير', icon: 'chart' },
+          {
+            label: 'حسابي',
+            icon: 'person',
+            onPress: () => navigation.navigate('Account'),
+          },
         ]}
       />
     </View>
@@ -110,13 +131,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
+    gap: 12,
   },
   rowBottom: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
   },
-  gap4: { gap: 4 },
+  headerText: { flex: 1, gap: 4 },
   gap2: { gap: 2 },
   hello: { fontSize: 21, color: colors.white },
   sub: { fontSize: 14, color: colors.onTealMuted },
