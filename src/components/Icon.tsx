@@ -1,0 +1,76 @@
+import Svg, { Circle, Path } from 'react-native-svg';
+
+// Stroke icons on a 24×24 grid.
+const shapes = {
+  back: <Path d="M9 5l7 7-7 7" />,
+  phone: (
+    <Path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z" />
+  ),
+  check: <Path d="M5 12.5l4.5 4.5L19 7.5" />,
+  close: <Path d="M7 7l10 10M17 7L7 17" />,
+  plus: <Path d="M12 5v14M5 12h14" />,
+  flip: (
+    <Path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5" />
+  ),
+  camera: (
+    <>
+      <Path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+      <Circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  home: (
+    <Path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />
+  ),
+  people: (
+    <>
+      <Circle cx="9" cy="8" r="3.5" />
+      <Path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M17.5 14.2A6.5 6.5 0 0 1 21.5 20" />
+    </>
+  ),
+  chart: <Path d="M4 20h16M7 16v-4M12 16V7M17 16v-6" />,
+  person: (
+    <>
+      <Circle cx="12" cy="8" r="4" />
+      <Path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
+    </>
+  ),
+  book: (
+    <Path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v14H7.5A2.5 2.5 0 0 0 5 19.5zM5 19.5A2.5 2.5 0 0 0 7.5 22H19" />
+  ),
+  logout: (
+    <Path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10" />
+  ),
+  shield: <Path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" />,
+  eye: (
+    <>
+      <Path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z" />
+      <Circle cx="12" cy="12" r="3" />
+    </>
+  ),
+};
+
+export type IconName = keyof typeof shapes;
+
+type Props = {
+  name: IconName;
+  size?: number;
+  color: string;
+  strokeWidth?: number;
+};
+
+export function Icon({ name, size = 22, color, strokeWidth = 2 }: Props) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {shapes[name]}
+    </Svg>
+  );
+}

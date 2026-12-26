@@ -17,6 +17,10 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
       return
     }
 
+    // The app is Arabic only: always lay out right-to-left.
+    RCTI18nUtil.sharedInstance().allowRTL(true)
+    RCTI18nUtil.sharedInstance().forceRTL(true)
+
     dependencyProvider = RCTAppDependencyProvider()
     reactNativeFactory = RCTReactNativeFactory(delegate: self)
     window = UIWindow(windowScene: windowScene)

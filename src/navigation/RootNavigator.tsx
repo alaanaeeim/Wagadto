@@ -1,0 +1,62 @@
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useAuth } from '../auth/AuthProvider';
+import { AdminHomeScreen } from '../screens/AdminHomeScreen';
+import { CaptureScreen } from '../screens/CaptureScreen';
+import { KidDetailsScreen } from '../screens/KidDetailsScreen';
+import { LoginScreen } from '../screens/LoginScreen';
+import { PresentScreen } from '../screens/PresentScreen';
+import { RecognizeScreen } from '../screens/RecognizeScreen';
+import { ServantHomeScreen } from '../screens/ServantHomeScreen';
+import { SuperAdminHomeScreen } from '../screens/SuperAdminHomeScreen';
+import { UnsureScreen } from '../screens/UnsureScreen';
+import type { RootStackParamList } from './types';
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
+
+/**
+ * Signed out: only Login. Signed in: the home screen for the user's role
+ * first, then the screens every role can open.
+ */
+export function RootNavigator() {
+  const { loading, profile } = useAuth();
+
+  // The native splash stays visible while the saved login is checked.
+  if (loading) {
+    return null;
+  }
+
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      {!profile ? (
+        <Stack.Screen name="Login" component={LoginScreen} />
+      ) : (
+        <>
+          {profile.role === 'super_admin' ? (
+            <>
+              <Stack.Screen
+                name="SuperAdminHome"
+                component={SuperAdminHomeScreen}
+              />
+              {/* The owner can preview the other dashboards. */}
+              <Stack.Screen name="ServantHome" component={ServantHomeScreen} />
+              <Stack.Screen name="AdminHome" component={AdminHomeScreen} />
+            </>
+          ) : profile.role === 'stage_admin' ? (
+            <Stack.Screen name="AdminHome" component={AdminHomeScreen} />
+          ) : (
+            <Stack.Screen name="ServantHome" component={ServantHomeScreen} />
+          )}
+          <Stack.Screen name="KidDetails" component={KidDetailsScreen} />
+          <Stack.Screen name="Capture" component={CaptureScreen} />
+          <Stack.Screen name="Recognize" component={RecognizeScreen} />
+          <Stack.Screen name="Unsure" component={UnsureScreen} />
+          <Stack.Screen
+            name="Present"
+            component={PresentScreen}
+            options={{ animation: 'fade' }}
+          />
+        </>
+      )}
+    </Stack.Navigator>
+  );
+}

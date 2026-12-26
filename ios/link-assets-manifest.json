@@ -1,0 +1,29 @@
+{
+  "migIndex": 1,
+  "data": [
+    {
+      "path": "assets/fonts/Amiri-Bold.ttf",
+      "sha1": "ca6d4054c767210a4e3e4dc3b126bc63cd056b2f"
+    },
+    {
+      "path": "assets/fonts/Amiri-Regular.ttf",
+      "sha1": "b4c5283260450938b4507fe8dc9a045c293704fc"
+    },
+    {
+      "path": "assets/fonts/IBMPlexSansArabic-Bold.ttf",
+      "sha1": "b1191f964cb542e2057ee0de3f2e50eb59bfa8b7"
+    },
+    {
+      "path": "assets/fonts/IBMPlexSansArabic-Medium.ttf",
+      "sha1": "f597d823c2fa8d717d8cd89a0b3c84498ec35382"
+    },
+    {
+      "path": "assets/fonts/IBMPlexSansArabic-Regular.ttf",
+      "sha1": "837b6c630d027578112a975b98d47651faacfca3"
+    },
+    {
+      "path": "assets/fonts/IBMPlexSansArabic-SemiBold.ttf",
+      "sha1": "f347060e509c540e1705f627723fac3ea803d92e"
+    }
+  ]
+}

@@ -1,58 +1,47 @@
 /**
- * Sample React Native App
- * https://github.com/facebook/react-native
+ * وجدته (Wagadto): church attendance app.
  *
  * @format
  */
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { useEffect } from 'react';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+import { NavigationContainer } from '@react-navigation/native';
+import { useEffect, useRef } from 'react';
 import BootSplash from 'react-native-bootsplash';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AuthProvider, useAuth } from './src/auth/AuthProvider';
+import { RootNavigator } from './src/navigation/RootNavigator';
 
 // Keep the native splash visible at least this long (milliseconds).
 const MIN_SPLASH_MS = 1500;
 
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+/** Hides the native splash once the saved login is checked. */
+function SplashGate() {
+  const { loading } = useAuth();
+  const startedAt = useRef(Date.now());
 
   useEffect(() => {
-    // Hide the native splash once the app is ready (load startup data here too).
-    const timer = setTimeout(() => {
-      BootSplash.hide({ fade: true });
-    }, MIN_SPLASH_MS);
+    if (loading) {
+      return;
+    }
+    const wait = Math.max(0, MIN_SPLASH_MS - (Date.now() - startedAt.current));
+    const timer = setTimeout(() => BootSplash.hide({ fade: true }), wait);
     return () => clearTimeout(timer);
-  }, []);
+  }, [loading]);
 
+  return null;
+}
+
+function App() {
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
+      <AuthProvider>
+        <SplashGate />
+        <NavigationContainer>
+          <RootNavigator />
+        </NavigationContainer>
+      </AuthProvider>
     </SafeAreaProvider>
   );
 }
-
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
 
 export default App;

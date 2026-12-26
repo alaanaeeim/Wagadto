@@ -8,3 +8,18 @@ jest.mock('react-native-bootsplash', () => ({
     brand: { source: 0 },
   }),
 }));
+
+// Tests never talk to the real Supabase project: start signed out.
+jest.mock('../src/lib/supabase', () => ({
+  supabase: {
+    auth: {
+      getSession: jest.fn().mockResolvedValue({ data: { session: null } }),
+      onAuthStateChange: jest.fn(() => ({
+        data: { subscription: { unsubscribe: jest.fn() } },
+      })),
+      signInWithPassword: jest.fn(),
+      signOut: jest.fn().mockResolvedValue({ error: null }),
+    },
+    from: jest.fn(),
+  },
+}));
