@@ -1,6 +1,7 @@
 import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
+import RNBootSplash
 import UIKit
 
 class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate {
@@ -46,17 +47,9 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
     RCTLinkingManager.scene(scene, continue: userActivity)
   }
 
-  // Show the splash image natively behind React Native so there is no gap
-  // between the launch screen and the JS splash (see src/components/SplashScreen.tsx).
   override func customize(_ rootView: RCTRootView) {
     super.customize(rootView)
-    rootView.backgroundColor = UIColor(red: 0.0, green: 0.345, blue: 0.337, alpha: 1)
-    let splash = UIImageView(image: UIImage(named: "SplashImage"))
-    splash.contentMode = .scaleAspectFill
-    splash.clipsToBounds = true
-    splash.frame = rootView.bounds
-    splash.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-    rootView.insertSubview(splash, at: 0)
+    RNBootSplash.initWithStoryboard("BootSplash", rootView: rootView) // keep the splash until JS hides it
   }
 
   override func bundleURL() -> URL? {
