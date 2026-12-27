@@ -1,10 +1,4 @@
-// Sample data from the design, until the screens read from Supabase.
-
-export const servant = {
-  name: 'بيشوي',
-  className: 'تالتة ابتدائي',
-  kidsCount: 23,
-};
+// Sample data from the design, for the screens that don't read from Supabase yet.
 
 export const admin = {
   name: 'مايكل',
@@ -15,31 +9,10 @@ export const admin = {
 
 export const today = 'الجمعة 25 ديسمبر';
 
-export const lastMeeting = { date: 'الأحد 20 ديسمبر', present: 19, absent: 4 };
-
-export const absentKids = [
-  { name: 'كيرلس سامح', note: 'غاب مرتين ورا بعض', phone: '' },
-  { name: 'مريم هاني', note: 'غابت 3 مرات ورا بعض', phone: '' },
-];
-
-export const kids = ['مينا', 'يوستينا', 'فادي', 'مارينا'];
-
 export const kid = {
   name: 'مينا عادل',
   firstName: 'مينا',
   className: 'تالتة ابتدائي',
-  savedPhotos: 3,
-  parentPhone: '01X XXXX XXXX',
-  phone: '01X XXXX XXXX',
-  // Last 6 meetings, newest first: true = present.
-  attendance: [
-    { date: '25/12', present: true },
-    { date: '20/12', present: true },
-    { date: '18/12', present: false },
-    { date: '13/12', present: true },
-    { date: '11/12', present: true },
-    { date: '6/12', present: true },
-  ],
 };
 
 export const session = {

@@ -3,11 +3,19 @@ import Svg, { Circle, Path } from 'react-native-svg';
 // Stroke icons on a 24×24 grid.
 const shapes = {
   back: <Path d="M9 5l7 7-7 7" />,
+  next: <Path d="M15 5l-7 7 7 7" />,
   phone: (
     <Path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z" />
   ),
   check: <Path d="M5 12.5l4.5 4.5L19 7.5" />,
   close: <Path d="M7 7l10 10M17 7L7 17" />,
+  edit: (
+    <Path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20zM14 6.5l3.5 3.5" />
+  ),
+  cake: (
+    <Path d="M4 20h16M5 20v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7M5 15.5c1.2 1.2 2.3 1.2 3.5 0s2.3-1.2 3.5 0 2.3 1.2 3.5 0 2.3-1.2 3.5 0M12 11V8M12 5v-.5" />
+  ),
+  trash: <Path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />,
   plus: <Path d="M12 5v14M5 12h14" />,
   flip: (
     <Path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5" />

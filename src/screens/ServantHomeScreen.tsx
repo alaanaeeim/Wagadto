@@ -11,15 +11,42 @@ import { useAuth } from '../auth/AuthProvider';
 import { BackButton } from '../components/BackButton';
 import { BottomBar } from '../components/BottomBar';
 import { Icon } from '../components/Icon';
+import { KidPhoto } from '../components/KidPhoto';
+import { LoadState } from '../components/LoadState';
 import { Txt } from '../components/Txt';
-import { absentKids, kids, lastMeeting, servant, today } from '../data/mock';
-import { comingSoon } from '../lib/comingSoon';
+import { dayLabel, todayISO } from '../lib/dates';
+import {
+  fetchAttendance,
+  fetchKids,
+  firstName,
+  meetingDates,
+  needFollowUp,
+} from '../lib/kids';
+import { useLoad } from '../lib/useLoad';
 import type { ScreenProps } from '../navigation/types';
 import { colors } from '../theme';
+
+async function loadHome() {
+  const [kids, attendance] = await Promise.all([
+    fetchKids(),
+    fetchAttendance(),
+  ]);
+  const date = meetingDates(attendance)[0];
+  const present = attendance.filter(
+    r => r.meeting_date === date && r.present,
+  ).length;
+  return {
+    kids,
+    lastMeeting: date ? { date, present, absent: kids.length - present } : null,
+    followUp: needFollowUp(kids, attendance),
+  };
+}
 
 export function ServantHomeScreen({ navigation }: ScreenProps<'ServantHome'>) {
   const insets = useSafeAreaInsets();
   const { profile } = useAuth();
+  const { data, failed, reload } = useLoad(loadHome);
+  const lastMeeting = data?.lastMeeting;
   // The owner opens this screen as a preview, so give them a way back.
   const canGoBack = navigation.canGoBack();
   return (
@@ -32,11 +59,11 @@ export function ServantHomeScreen({ navigation }: ScreenProps<'ServantHome'>) {
           ) : null}
           <View style={styles.headerText}>
             <Txt weight="bold" style={styles.hello} accessibilityRole="header">
-              أهلًا يا {profile?.full_name ?? servant.name}
+              أهلًا يا {profile?.full_name}
             </Txt>
-            <Txt style={styles.sub}>
-              خادم {servant.className}، {servant.kidsCount} مخدوم
-            </Txt>
+            {data ? (
+              <Txt style={styles.sub}>{data.kids.length} مخدوم</Txt>
+            ) : null}
           </View>
           <Txt weight="verseBold" style={styles.brand}>
             وجدته
@@ -56,7 +83,7 @@ export function ServantHomeScreen({ navigation }: ScreenProps<'ServantHome'>) {
               <Txt weight="bold" style={styles.takeTitle}>
                 خد غياب النهارده
               </Txt>
-              <Txt style={styles.takeDate}>{today}</Txt>
+              <Txt style={styles.takeDate}>{dayLabel(todayISO())}</Txt>
             </View>
             <Icon
               name="camera"
@@ -66,76 +93,83 @@ export function ServantHomeScreen({ navigation }: ScreenProps<'ServantHome'>) {
             />
           </Pressable>
 
-          <View style={styles.card}>
-            <View style={styles.rowBetween}>
-              <Txt weight="semibold" style={styles.cardTitle}>
-                آخر لقاء
-              </Txt>
-              <Txt style={styles.small}>{lastMeeting.date}</Txt>
-            </View>
-            <View style={styles.bar}>
-              <View
-                style={[
-                  styles.barPart,
-                  { flex: lastMeeting.present, backgroundColor: colors.teal },
-                ]}
-              />
-              <View
-                style={[
-                  styles.barPart,
-                  { flex: lastMeeting.absent, backgroundColor: colors.warn },
-                ]}
-              />
-            </View>
-            <View style={styles.rowBetween}>
-              <Txt
-                weight="semibold"
-                style={[styles.count, { color: colors.teal }]}
-              >
-                {lastMeeting.present} حضروا
-              </Txt>
-              <Txt
-                weight="semibold"
-                style={[styles.count, { color: colors.danger }]}
-              >
-                {lastMeeting.absent} غابوا
-              </Txt>
-            </View>
-          </View>
+          {!data ? <LoadState failed={failed} onRetry={reload} /> : null}
 
-          <View style={[styles.card, styles.followCard]}>
-            <Txt weight="semibold" style={styles.cardTitle}>
-              محتاجين تسأل عليهم
-            </Txt>
-            {absentKids.map(k => (
-              <View key={k.name} style={styles.absentRow}>
-                <View style={styles.absentLetter}>
-                  <Txt weight="bold" style={styles.absentLetterText}>
-                    {k.name[0]}
-                  </Txt>
-                </View>
-                <View style={styles.absentText}>
-                  <Txt weight="semibold" style={styles.absentName}>
-                    {k.name}
-                  </Txt>
-                  <Txt style={styles.small}>{k.note}</Txt>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`اتصال بأهل ${k.name.split(' ')[0]}`}
-                  onPress={() =>
-                    k.phone ? Linking.openURL(`tel:${k.phone}`) : comingSoon()
-                  }
-                  style={({ pressed }) => [
-                    styles.callBtn,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Icon name="phone" size={20} color={colors.white} />
-                </Pressable>
+          {lastMeeting ? (
+            <View style={styles.card}>
+              <View style={styles.rowBetween}>
+                <Txt weight="semibold" style={styles.cardTitle}>
+                  آخر لقاء
+                </Txt>
+                <Txt style={styles.small}>{dayLabel(lastMeeting.date)}</Txt>
               </View>
-            ))}
-          </View>
+              <View style={styles.bar}>
+                <View
+                  style={[
+                    styles.barPart,
+                    { flex: lastMeeting.present, backgroundColor: colors.teal },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.barPart,
+                    { flex: lastMeeting.absent, backgroundColor: colors.warn },
+                  ]}
+                />
+              </View>
+              <View style={styles.rowBetween}>
+                <Txt
+                  weight="semibold"
+                  style={[styles.count, { color: colors.teal }]}
+                >
+                  {lastMeeting.present} حضروا
+                </Txt>
+                <Txt
+                  weight="semibold"
+                  style={[styles.count, { color: colors.danger }]}
+                >
+                  {lastMeeting.absent} غابوا
+                </Txt>
+              </View>
+            </View>
+          ) : null}
+
+          {data && data.followUp.length > 0 ? (
+            <View style={[styles.card, styles.followCard]}>
+              <Txt weight="semibold" style={styles.cardTitle}>
+                محتاجين تسأل عليهم
+              </Txt>
+              {data.followUp.map(({ kid, missed }) => (
+                <View key={kid.id} style={styles.absentRow}>
+                  <KidPhoto
+                    name={kid.full_name}
+                    uri={kid.photoUrl}
+                    style={styles.absentPhoto}
+                  />
+                  <View style={styles.absentText}>
+                    <Txt weight="semibold" style={styles.absentName}>
+                      {kid.full_name}
+                    </Txt>
+                    <Txt style={styles.small}>
+                      {missed === 2 ? 'غياب مرتين' : `غياب ${missed} مرات`} ورا
+                      بعض
+                    </Txt>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`اتصال بأهل ${firstName(kid)}`}
+                    onPress={() => Linking.openURL(`tel:${kid.family_phone}`)}
+                    style={({ pressed }) => [
+                      styles.callBtn,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Icon name="phone" size={20} color={colors.white} />
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          ) : null}
 
           <View style={[styles.card, styles.kidsCard]}>
             <View style={styles.rowBetween}>
@@ -144,7 +178,7 @@ export function ServantHomeScreen({ navigation }: ScreenProps<'ServantHome'>) {
               </Txt>
               <Pressable
                 accessibilityRole="button"
-                onPress={comingSoon}
+                onPress={() => navigation.navigate('Kids')}
                 hitSlop={12}
               >
                 <Txt weight="semibold" style={styles.link}>
@@ -157,7 +191,7 @@ export function ServantHomeScreen({ navigation }: ScreenProps<'ServantHome'>) {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="إضافة مخدوم جديد"
-                  onPress={() => navigation.navigate('Capture')}
+                  onPress={() => navigation.navigate('KidForm')}
                   style={({ pressed }) => [
                     styles.addKid,
                     pressed && styles.pressed,
@@ -172,20 +206,24 @@ export function ServantHomeScreen({ navigation }: ScreenProps<'ServantHome'>) {
                   إضافة
                 </Txt>
               </View>
-              {kids.map(name => (
+              {data?.kids.slice(0, 4).map(kid => (
                 <Pressable
-                  key={name}
+                  key={kid.id}
                   accessibilityRole="button"
-                  accessibilityLabel={name}
-                  onPress={() => navigation.navigate('KidDetails')}
+                  accessibilityLabel={kid.full_name}
+                  onPress={() =>
+                    navigation.navigate('KidDetails', { id: kid.id })
+                  }
                   style={styles.kidCell}
                 >
-                  <View style={styles.kidAvatar}>
-                    <Txt weight="bold" style={styles.kidLetter}>
-                      {name[0]}
-                    </Txt>
-                  </View>
-                  <Txt style={styles.kidName}>{name}</Txt>
+                  <KidPhoto
+                    name={kid.full_name}
+                    uri={kid.photoUrl}
+                    style={styles.kidAvatar}
+                  />
+                  <Txt style={styles.kidName} numberOfLines={1}>
+                    {firstName(kid)}
+                  </Txt>
                 </Pressable>
               ))}
             </View>
@@ -195,7 +233,11 @@ export function ServantHomeScreen({ navigation }: ScreenProps<'ServantHome'>) {
       <BottomBar
         tabs={[
           { label: 'الرئيسية', icon: 'home' },
-          { label: 'المخدومين', icon: 'people' },
+          {
+            label: 'المخدومين',
+            icon: 'people',
+            onPress: () => navigation.navigate('Kids'),
+          },
           { label: 'التقارير', icon: 'chart' },
           {
             label: 'حسابي',
@@ -263,15 +305,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 9,
   },
-  absentLetter: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: colors.dangerBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  absentLetterText: { fontSize: 17, color: colors.danger },
+  absentPhoto: { width: 44, height: 44, borderRadius: 14 },
   absentText: { flex: 1, gap: 3 },
   absentName: { fontSize: 15 },
   callBtn: {
@@ -284,7 +318,7 @@ const styles = StyleSheet.create({
   },
   link: { fontSize: 14, color: colors.teal },
   kidsGrid: { flexDirection: 'row', gap: 8 },
-  kidCell: { flex: 1, alignItems: 'center', gap: 6 },
+  kidCell: { width: '20%', flexShrink: 1, alignItems: 'center', gap: 6 },
   addKid: {
     width: 52,
     height: 52,
@@ -295,14 +329,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  kidAvatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 17,
-    backgroundColor: colors.mint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  kidLetter: { fontSize: 19, color: colors.teal },
+  kidAvatar: { width: 52, height: 52, borderRadius: 17 },
   kidName: { fontSize: 13 },
 });

@@ -23,3 +23,13 @@ jest.mock('../src/lib/supabase', () => ({
     from: jest.fn(),
   },
 }));
+
+// No camera in tests.
+jest.mock('react-native-vision-camera', () => ({
+  Camera: () => null,
+  useCameraPermission: () => ({
+    hasPermission: false,
+    canRequestPermission: false,
+    requestPermission: jest.fn(),
+  }),
+}));

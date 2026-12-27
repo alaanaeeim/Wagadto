@@ -2,8 +2,6 @@ import { ComponentRef, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   StatusBar,
   StyleSheet,
   TextInput,
@@ -13,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthProvider';
 import { ChurchArt } from '../components/Art';
 import { Btn } from '../components/Btn';
+import { KeyboardScroll } from '../components/KeyboardScroll';
 import { Txt } from '../components/Txt';
 import { colors, fonts } from '../theme';
 
@@ -40,14 +39,10 @@ export function LoginScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardAvoidingView style={styles.root} behavior="padding">
       <StatusBar barStyle="light-content" />
-      <ScrollView
+      <KeyboardScroll
         contentContainerStyle={[styles.scroll, { paddingTop: insets.top }]}
-        keyboardShouldPersistTaps="handled"
         bounces={false}
       >
         <View style={styles.art}>
@@ -120,7 +115,7 @@ export function LoginScreen() {
           </Btn>
           <Txt style={styles.hint}>نسيت كلمة السر؟ كلم أمين المرحلة</Txt>
         </View>
-      </ScrollView>
+      </KeyboardScroll>
     </KeyboardAvoidingView>
   );
 }

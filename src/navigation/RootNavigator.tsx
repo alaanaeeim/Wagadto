@@ -2,8 +2,11 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth } from '../auth/AuthProvider';
 import { AccountScreen } from '../screens/AccountScreen';
 import { AdminHomeScreen } from '../screens/AdminHomeScreen';
+import { AttendanceScreen } from '../screens/AttendanceScreen';
 import { CaptureScreen } from '../screens/CaptureScreen';
 import { KidDetailsScreen } from '../screens/KidDetailsScreen';
+import { KidFormScreen } from '../screens/KidFormScreen';
+import { KidsScreen } from '../screens/KidsScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { PresentScreen } from '../screens/PresentScreen';
 import { RecognizeScreen } from '../screens/RecognizeScreen';
@@ -48,9 +51,13 @@ export function RootNavigator() {
             <Stack.Screen name="ServantHome" component={ServantHomeScreen} />
           )}
           <Stack.Screen name="Account" component={AccountScreen} />
+          <Stack.Screen name="Kids" component={KidsScreen} />
           <Stack.Screen name="KidDetails" component={KidDetailsScreen} />
+          <Stack.Screen name="KidForm" component={KidFormScreen} />
+          <Stack.Screen name="Attendance" component={AttendanceScreen} />
           <Stack.Screen name="Capture" component={CaptureScreen} />
           <Stack.Screen name="Recognize" component={RecognizeScreen} />
+          {/* Design samples; Recognize now covers both, so nothing opens them. */}
           <Stack.Screen name="Unsure" component={UnsureScreen} />
           <Stack.Screen
             name="Present"

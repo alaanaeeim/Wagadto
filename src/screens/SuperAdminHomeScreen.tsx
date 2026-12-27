@@ -66,11 +66,42 @@ export function SuperAdminHomeScreen({
             <Txt weight="semibold" style={styles.cardTitle}>
               إدارة التطبيق
             </Txt>
-            {MANAGE.map((item, i) => (
-              <View
-                key={item.title}
-                style={[styles.row, i > 0 && styles.divider]}
-              >
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => navigation.navigate('Kids')}
+              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+            >
+              <View style={styles.rowIcon}>
+                <Icon name="person" size={22} color={colors.teal} />
+              </View>
+              <View style={styles.rowText}>
+                <Txt weight="semibold" style={styles.rowTitle}>
+                  المخدومين
+                </Txt>
+                <Txt style={styles.small}>إضافة وتعديل البيانات والصور</Txt>
+              </View>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => navigation.navigate('Recognize')}
+              style={({ pressed }) => [
+                styles.row,
+                styles.divider,
+                pressed && styles.pressed,
+              ]}
+            >
+              <View style={styles.rowIcon}>
+                <Icon name="camera" size={22} color={colors.teal} />
+              </View>
+              <View style={styles.rowText}>
+                <Txt weight="semibold" style={styles.rowTitle}>
+                  غياب النهارده
+                </Txt>
+                <Txt style={styles.small}>بالكاميرا أو بإيدك</Txt>
+              </View>
+            </Pressable>
+            {MANAGE.map(item => (
+              <View key={item.title} style={[styles.row, styles.divider]}>
                 <View style={styles.rowIcon}>
                   <Icon name={item.icon} size={22} color={colors.teal} />
                 </View>

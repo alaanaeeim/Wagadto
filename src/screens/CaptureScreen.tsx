@@ -1,33 +1,49 @@
-import { useState } from 'react';
-import { Pressable, StatusBar, StyleSheet, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
+import { useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  StatusBar,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CaptureScene } from '../components/Art';
 import { BackButton } from '../components/BackButton';
 import { Btn } from '../components/Btn';
+import { FaceCamera, FaceCameraRef } from '../components/FaceCamera';
 import { Icon } from '../components/Icon';
 import { Txt } from '../components/Txt';
-import { comingSoon } from '../lib/comingSoon';
+import { shotProblem } from '../lib/faces';
 import type { ScreenProps } from '../navigation/types';
 import { colors } from '../theme';
 
-// The three photos saved for face recognition.
-const STEPS = [
-  { label: 'قدام', title: 'بص للكاميرا على طول' },
-  { label: 'يمين', title: 'لف وشك يمين شوية' },
-  { label: 'شمال', title: 'لف وشك شمال شوية' },
-];
-
+/** One clear photo of a kid's face, for the profile and attendance by camera. */
 export function CaptureScreen({ navigation }: ScreenProps<'Capture'>) {
   const insets = useSafeAreaInsets();
-  const [step, setStep] = useState(0);
-
-  const capture = () => {
-    // Sample flow: the real camera comes later.
-    if (step < STEPS.length - 1) {
-      setStep(step + 1);
-    } else {
-      navigation.goBack();
+  const focused = useIsFocused();
+  const camera = useRef<FaceCameraRef>(null);
+  const [position, setPosition] = useState<'front' | 'back'>('back');
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const capture = async () => {
+    if (busy) {
+      return;
     }
+    setBusy(true);
+    setProblem(null);
+    try {
+      const shot = await camera.current?.scan(true);
+      const wrong = shot ? shotProblem(shot) : 'الكاميرا لسه بتفتح، جرب تاني';
+      if (shot && !wrong) {
+        navigation.popTo('KidForm', { shot }, { merge: true });
+        return;
+      }
+      setProblem(wrong);
+    } catch (e) {
+      console.warn('Reading the face failed', e);
+      setProblem('مقدرناش ناخد الصورة، جرب تاني');
+    }
+    setBusy(false);
   };
 
   return (
@@ -41,93 +57,46 @@ export function CaptureScreen({ navigation }: ScreenProps<'Capture'>) {
       <View style={styles.header}>
         <BackButton bg={colors.cameraCard} onPress={navigation.goBack} />
         <Txt weight="semibold" style={styles.headerTitle}>
-          إضافة مخدوم جديد
+          صوّر المخدوم
         </Txt>
-        <Txt weight="semibold" style={styles.stepCount}>
-          {step + 1} من {STEPS.length}
-        </Txt>
+        <View style={styles.headerSpace} />
       </View>
 
       <View style={styles.titles}>
         <Txt weight="bold" style={styles.title} accessibilityRole="header">
-          {STEPS[step].title}
+          بص للكاميرا على طول
         </Txt>
-        <Txt style={styles.subtitle}>خلي الوش كله جوه الإطار</Txt>
+        <Txt
+          style={[styles.subtitle, problem ? styles.problem : null]}
+          accessibilityLiveRegion="polite"
+        >
+          {problem ?? 'خلي الوش كله جوه الإطار'}
+        </Txt>
       </View>
 
-      <View
-        style={styles.preview}
-        accessibilityLabel="معاينة الكاميرا ووش الطفل جوه الإطار"
-      >
-        <CaptureScene />
+      <View style={styles.preview}>
+        <FaceCamera ref={camera} position={position} active={focused} />
+        <View style={styles.guide} pointerEvents="none" />
       </View>
-
-      <View style={styles.steps}>
-        {STEPS.map((s, i) => {
-          const done = i < step;
-          const current = i === step;
-          return (
-            <View
-              key={s.label}
-              style={[
-                styles.step,
-                done && styles.stepDone,
-                current && styles.stepCurrent,
-                !done && !current && styles.stepTodo,
-              ]}
-            >
-              {done ? (
-                <Icon name="check" color={colors.white} strokeWidth={2.8} />
-              ) : (
-                <Txt
-                  weight="bold"
-                  style={[
-                    styles.stepNum,
-                    { color: current ? colors.gold : colors.cameraMuted },
-                  ]}
-                >
-                  {i + 1}
-                </Txt>
-              )}
-              <Txt
-                weight="medium"
-                style={[
-                  styles.stepLabel,
-                  {
-                    color: current || done ? colors.white : colors.cameraMuted,
-                  },
-                ]}
-              >
-                {s.label}
-              </Txt>
-            </View>
-          );
-        })}
-      </View>
+      <Txt style={styles.consent}>خد موافقة الأسرة قبل ما تحفظ وش المخدوم</Txt>
 
       <View style={styles.controls}>
-        <Btn
-          title="إعادة"
-          variant="camera"
-          height={48}
-          fontSize={14}
-          weight="medium"
-          style={styles.sideBtn}
-          onPress={() => setStep(0)}
-        />
+        <View style={styles.sideSpace} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="التقاط الصورة"
           onPress={capture}
           style={({ pressed }) => [styles.shutter, pressed && styles.pressed]}
         >
-          <View style={styles.shutterInner} />
+          <View style={styles.shutterInner}>
+            {busy ? <ActivityIndicator color={colors.ink} /> : null}
+          </View>
         </Pressable>
         <Btn
           variant="camera"
           height={48}
           accessibilityLabel="قلب الكاميرا"
-          onPress={comingSoon}
+          onPress={() => setPosition(p => (p === 'back' ? 'front' : 'back'))}
           style={styles.sideBtn}
         >
           <Icon name="flip" size={23} color={colors.white} />
@@ -146,37 +115,35 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   headerTitle: { fontSize: 17, color: colors.white },
-  stepCount: {
-    minWidth: 44,
-    fontSize: 14,
-    color: colors.gold,
-    textAlign: 'center',
-  },
+  headerSpace: { width: 44 },
   titles: { paddingHorizontal: 20, alignItems: 'center', gap: 6 },
   title: { fontSize: 23, color: colors.white },
   subtitle: { fontSize: 14, color: colors.cameraMuted },
+  problem: { color: colors.gold },
+  guide: {
+    position: 'absolute',
+    alignSelf: 'center',
+    top: '10%',
+    height: '80%',
+    aspectRatio: 0.75,
+    borderRadius: 999,
+    borderWidth: 3,
+    borderColor: colors.gold,
+  },
+  consent: {
+    marginTop: 10,
+    fontSize: 13,
+    color: colors.cameraMuted,
+    textAlign: 'center',
+  },
   preview: {
     flex: 1,
-    maxHeight: 400,
+    maxHeight: 520,
     marginTop: 18,
     marginHorizontal: 20,
     borderRadius: 28,
     overflow: 'hidden',
   },
-  steps: { flexDirection: 'row', gap: 10, marginTop: 16, marginHorizontal: 20 },
-  step: {
-    flex: 1,
-    height: 76,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  stepDone: { backgroundColor: colors.tealBright },
-  stepCurrent: { borderWidth: 2, borderColor: colors.gold },
-  stepTodo: { backgroundColor: colors.cameraCard },
-  stepNum: { fontSize: 17 },
-  stepLabel: { fontSize: 14 },
   controls: {
     marginTop: 'auto',
     paddingTop: 16,
@@ -185,15 +152,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  sideSpace: { width: 76 },
   sideBtn: { width: 76, borderRadius: 15, paddingHorizontal: 0 },
   shutter: {
     width: 80,
     height: 80,
-    borderRadius: 40,
+    borderRadius: 26,
     borderWidth: 5,
     borderColor: colors.white,
     padding: 5,
   },
-  shutterInner: { flex: 1, borderRadius: 30, backgroundColor: colors.gold },
+  shutterInner: {
+    flex: 1,
+    borderRadius: 17,
+    backgroundColor: colors.gold,
+    justifyContent: 'center',
+  },
   pressed: { opacity: 0.75 },
 });

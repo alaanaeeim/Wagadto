@@ -85,6 +85,10 @@ android {
         versionCode 1
         versionName "1.0"
     }
+    packaging {
+        // Both React Native and OpenCV ship this library.
+        jniLibs.pickFirsts += "**/libc++_shared.so"
+    }
     signingConfigs {
         debug {
             storeFile file('debug.keystore')
@@ -110,6 +114,8 @@ android {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
+    // Face detection and recognition (FaceRecognizerModule)
+    implementation("org.opencv:opencv:4.13.0")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")
