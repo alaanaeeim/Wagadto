@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthProvider';
 import { roleLabel } from '../auth/roles';
 import { BackButton } from '../components/BackButton';
+import { Btn } from '../components/Btn';
 import { SignOutButton } from '../components/SignOutButton';
 import { Txt } from '../components/Txt';
 import type { ScreenProps } from '../navigation/types';
@@ -39,7 +40,9 @@ export function AccountScreen({ navigation }: ScreenProps<'Account'>) {
           <Txt weight="bold" style={styles.name}>
             {name}
           </Txt>
-          <Txt style={styles.email}>{session?.user.email}</Txt>
+          <Txt style={styles.email}>
+            {profile?.phone ?? session?.user.email}
+          </Txt>
           {profile ? (
             <View style={styles.role}>
               <Txt weight="semibold" style={styles.roleText}>
@@ -48,6 +51,12 @@ export function AccountScreen({ navigation }: ScreenProps<'Account'>) {
             </View>
           ) : null}
         </View>
+        <Btn
+          title="تغيير كلمة السر"
+          variant="outline"
+          fontSize={15}
+          onPress={() => navigation.navigate('NewPassword')}
+        />
       </View>
     </View>
   );

@@ -8,6 +8,8 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { toLatinDigits } from '../lib/dates';
+import { cleanPhone } from '../lib/phone';
 import { supabase } from '../lib/supabase';
 
 export type Role = 'super_admin' | 'stage_admin' | 'servant';
@@ -16,6 +18,9 @@ export type Profile = {
   id: string;
   full_name: string;
   role: Role;
+  phone?: string | null;
+  /** True until they replace the password that was sent to them. */
+  must_change_password?: boolean;
 };
 
 type AuthState = {
@@ -30,19 +35,24 @@ type AuthState = {
 
 const AuthContext = createContext<AuthState | null>(null);
 
-// Accounts can log in with their email, or with a username for accounts the
-// admin creates later (stored in Supabase as <username>@wagadto.app).
+// People log in with their phone number (stored in Supabase as
+// <phone>@wagadto.app); the owner logs in with their email. Usernames are for
+// accounts made before phone login. Same domain in the manage-person function.
 const USERNAME_DOMAIN = 'wagadto.app';
 
 export function toEmail(login: string) {
   const value = login.trim().toLowerCase();
+  // However it was typed: Arabic digits, spaces, +20.
+  if (/^[\d\s+()-]+$/.test(toLatinDigits(value))) {
+    return `${cleanPhone(value)}@${USERNAME_DOMAIN}`;
+  }
   return value.includes('@') ? value : `${value}@${USERNAME_DOMAIN}`;
 }
 
 async function fetchProfile(userId: string) {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, full_name, role')
+    .select('*')
     .eq('id', userId)
     .single();
   return error ? null : (data as Profile);
@@ -88,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async (login: string, password: string) => {
     if (!login.trim() || !password) {
-      return 'اكتب اسم المستخدم وكلمة السر';
+      return 'اكتب رقم التليفون وكلمة السر';
     }
     const { data, error } = await supabase.auth.signInWithPassword({
       email: toEmail(login),
@@ -96,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     if (error) {
       if (error.code === 'invalid_credentials') {
-        return 'اسم المستخدم أو كلمة السر غلط';
+        return 'رقم التليفون أو كلمة السر غلط';
       }
       if (error.code === 'email_not_confirmed') {
         return 'الحساب ده لسه متفعّلش، كلم مدير التطبيق';

@@ -33,3 +33,8 @@ jest.mock('react-native-vision-camera', () => ({
     requestPermission: jest.fn(),
   }),
 }));
+
+jest.mock('@react-native-clipboard/clipboard', () => ({
+  __esModule: true,
+  default: { setString: jest.fn() },
+}));

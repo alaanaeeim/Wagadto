@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn } from '../components/Btn';
+import { ClassFilter } from '../components/ClassFilter';
 import { Icon } from '../components/Icon';
 import { KidPhoto } from '../components/KidPhoto';
 import { LoadState } from '../components/LoadState';
@@ -9,10 +10,17 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { SearchInput } from '../components/SearchInput';
 import { Txt } from '../components/Txt';
 import { dayLabel, todayISO } from '../lib/dates';
-import { fetchKids, fetchPresentIds, setStatus } from '../lib/kids';
+import {
+  ALL_KIDS,
+  fetchKids,
+  fetchPresentIds,
+  matches,
+  setStatus,
+} from '../lib/kids';
 import { useLoad } from '../lib/useLoad';
 import type { ScreenProps } from '../navigation/types';
 import { colors } from '../theme';
+import { showProblem } from '../lib/dialog';
 
 /**
  * Today's attendance: compare each kid with the saved photo and tap it to
@@ -31,6 +39,7 @@ export function AttendanceScreen({ navigation }: ScreenProps<'Attendance'>) {
   }, [date]);
   const { data, setData, failed, reload } = useLoad(load);
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState(ALL_KIDS);
   const saving = useRef(new Set<string>());
 
   const mark = (id: string, present: boolean) =>
@@ -58,14 +67,16 @@ export function AttendanceScreen({ navigation }: ScreenProps<'Attendance'>) {
     } catch (e) {
       console.warn('Saving attendance failed', e);
       mark(id, !present);
-      Alert.alert('متسجلش', 'اتأكد من النت وجرب تاني', [{ text: 'تمام' }]);
+      showProblem('متسجلش');
     } finally {
       saving.current.delete(id);
     }
   };
 
-  const shown = data?.kids.filter(k => k.full_name.includes(search.trim()));
-  const recorded = data?.kids.filter(k => data.present.has(k.id)).length;
+  // The badge counts the chosen class, whatever is typed in the search.
+  const group = data?.kids.filter(k => matches(k, filter)) ?? [];
+  const shown = group.filter(k => k.full_name.includes(search.trim()));
+  const recorded = group.filter(k => data?.present.has(k.id)).length;
 
   return (
     <View style={styles.root}>
@@ -77,10 +88,10 @@ export function AttendanceScreen({ navigation }: ScreenProps<'Attendance'>) {
           data ? (
             <View
               style={styles.badge}
-              accessibilityLabel={`حضر ${recorded} من ${data.kids.length}`}
+              accessibilityLabel={`حضر ${recorded} من ${group.length}`}
             >
               <Txt weight="bold">
-                {`\u2066${recorded} / ${data.kids.length}\u2069`}
+                {`\u2066${recorded} / ${group.length}\u2069`}
               </Txt>
             </View>
           ) : undefined
@@ -96,11 +107,18 @@ export function AttendanceScreen({ navigation }: ScreenProps<'Attendance'>) {
           contentContainerStyle={styles.list}
           columnWrapperStyle={styles.columns}
           ListHeaderComponent={
-            <SearchInput value={search} onChangeText={setSearch} />
+            <View style={styles.filters}>
+              <SearchInput value={search} onChangeText={setSearch} />
+              <ClassFilter
+                kids={data.kids}
+                value={filter}
+                onChange={setFilter}
+              />
+            </View>
           }
           ListEmptyComponent={
             <Txt style={styles.empty}>
-              {search.trim()
+              {data.kids.length > 0
                 ? 'مفيش حد بالاسم ده'
                 : 'ضيف المخدومين الأول عشان تاخد الغياب'}
             </Txt>
@@ -174,6 +192,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   list: { padding: 20, gap: 12 },
+  filters: { gap: 12 },
   columns: { gap: 12 },
   tile: {
     flex: 1,
