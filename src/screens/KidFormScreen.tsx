@@ -2,45 +2,36 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Pressable,
   StyleSheet,
-  TextInput,
-  TextInputProps,
   View,
 } from 'react-native';
-import {
-  ImagePickerResponse,
-  launchCamera,
-  launchImageLibrary,
-} from 'react-native-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn } from '../components/Btn';
+import { Chips } from '../components/Chips';
+import {
+  BirthDateField,
+  dateParts,
+  Field,
+  readDate,
+} from '../components/Field';
 import { Icon } from '../components/Icon';
 import { KeyboardScroll } from '../components/KeyboardScroll';
 import { KidTiles } from '../components/KidTiles';
 import { KidPhoto } from '../components/KidPhoto';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { Txt } from '../components/Txt';
-import { parseBirthDate, toLatinDigits } from '../lib/dates';
+import { fetchStages } from '../lib/classes';
 import { fetchFaces, findDuplicates, saveFace } from '../lib/faces';
 import { fetchKids, Kid, saveKid } from '../lib/kids';
 import { cleanPhone, phoneProblem } from '../lib/phone';
+import { askForPhoto, PickedPhoto } from '../lib/photos';
+import { useLoad } from '../lib/useLoad';
 import FaceRecognizer from '../native/NativeFaceRecognizer';
 import type { ScreenProps } from '../navigation/types';
-import { colors, fonts } from '../theme';
-
-// Clear enough to recognize a face, small enough for mobile data.
-const PHOTO = {
-  mediaType: 'photo',
-  maxWidth: 900,
-  maxHeight: 900,
-  quality: 0.8,
-  includeBase64: true,
-  // iPhone photos can be HEIC; the bucket only takes JPEG.
-  assetRepresentationMode: 'compatible',
-} as const;
+import { colors } from '../theme';
+import { showDialog } from '../lib/dialog';
 
 /** Adds a new kid, or edits the one passed in the route. */
 export function KidFormScreen({ navigation, route }: ScreenProps<'KidForm'>) {
@@ -49,15 +40,18 @@ export function KidFormScreen({ navigation, route }: ScreenProps<'KidForm'>) {
   const [name, setName] = useState(kid?.full_name ?? '');
   const [phone, setPhone] = useState(kid?.phone ?? '');
   const [familyPhone, setFamilyPhone] = useState(kid?.family_phone ?? '');
-  const [y = '', m = '', d = ''] = kid?.birth_date?.split('-') ?? [];
-  const [day, setDay] = useState(d);
-  const [month, setMonth] = useState(m);
-  const [year, setYear] = useState(y);
-  const [photo, setPhoto] = useState<{ uri: string; base64: string } | null>(
-    null,
-  );
+  const [birth, setBirth] = useState(() => dateParts(kid?.birth_date));
+  const [photo, setPhoto] = useState<PickedPhoto | null>(null);
   const shot = route.params?.shot;
   const photoBase64 = shot?.photoBase64 ?? photo?.base64 ?? null;
+  const { data: stages, reload: reloadStages } = useLoad(fetchStages);
+  const classes = stages?.flatMap(s => s.classes) ?? [];
+  const [picked, setPicked] = useState(route.params?.classId ?? null);
+  // A servant of one class doesn't have to pick it for every new kid.
+  const classId =
+    picked ??
+    kid?.class_id ??
+    (!kid && classes.length === 1 ? classes[0].id : null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -94,31 +88,6 @@ export function KidFormScreen({ navigation, route }: ScreenProps<'KidForm'>) {
     }, [findAlike]),
   );
 
-  const pick = async (from: 'camera' | 'library') => {
-    let result: ImagePickerResponse;
-    try {
-      result = await (from === 'camera'
-        ? launchCamera({ ...PHOTO, cameraType: 'back' })
-        : launchImageLibrary({ ...PHOTO, selectionLimit: 1 }));
-    } catch {
-      result = { errorCode: 'others' };
-    }
-    if (result.didCancel) {
-      return;
-    }
-    const asset = result.assets?.[0];
-    if (!asset?.uri || !asset.base64) {
-      setError(
-        result.errorCode === 'permission'
-          ? 'اسمح للتطبيق يستخدم الكاميرا من إعدادات الموبايل'
-          : 'مقدرناش ناخد الصورة، جرب تاني',
-      );
-      return;
-    }
-    setError(null);
-    setPhoto({ uri: asset.uri, base64: asset.base64 });
-  };
-
   const save = async () => {
     if (busy) {
       return;
@@ -126,10 +95,17 @@ export function KidFormScreen({ navigation, route }: ScreenProps<'KidForm'>) {
     const fullName = name.trim().replace(/\s+/g, ' ');
     const ownPhone = cleanPhone(phone);
     const homePhone = cleanPhone(familyPhone);
-    const hasDate = !!(day || month || year);
-    const birthDate = hasDate ? parseBirthDate(day, month, year) : null;
+    const birthDate = readDate(birth);
     if (!fullName) {
       return setError('اكتب اسم المخدوم');
+    }
+    if (!stages) {
+      reloadStages();
+      return setError('الفصول لسه بتحمّل، اتأكد من النت ودوس حفظ تاني');
+    }
+    // Without a class, the other servants wouldn't see this kid.
+    if (classes.length > 0 && !classId) {
+      return setError('اختار فصل المخدوم');
     }
     const homeProblem = phoneProblem(homePhone);
     if (homeProblem) {
@@ -139,7 +115,7 @@ export function KidFormScreen({ navigation, route }: ScreenProps<'KidForm'>) {
     if (ownProblem) {
       return setError(`رقم تليفون المخدوم: ${ownProblem}`);
     }
-    if (hasDate && !birthDate) {
+    if (birthDate === undefined) {
       return setError('تاريخ الميلاد مش صح، اكتبه يوم وشهر وسنة');
     }
 
@@ -158,6 +134,7 @@ export function KidFormScreen({ navigation, route }: ScreenProps<'KidForm'>) {
           phone: ownPhone || null,
           family_phone: homePhone,
           birth_date: birthDate,
+          class_id: classId,
         },
         kid,
         photoBase64,
@@ -185,11 +162,14 @@ export function KidFormScreen({ navigation, route }: ScreenProps<'KidForm'>) {
 
   // Phones that can't recognize faces yet (iPhone) only save one photo.
   const pickOne = () =>
-    Alert.alert('صورة المخدوم', undefined, [
-      { text: 'إلغاء', style: 'cancel' },
-      { text: 'من الصور', onPress: () => pick('library') },
-      { text: 'افتح الكاميرا', onPress: () => pick('camera') },
-    ]);
+    askForPhoto(
+      'صورة المخدوم',
+      result => {
+        setError(null);
+        setPhoto(result);
+      },
+      setError,
+    );
 
   const choosePhoto = () => {
     setError(null);
@@ -203,9 +183,6 @@ export function KidFormScreen({ navigation, route }: ScreenProps<'KidForm'>) {
   const photoUri = shot
     ? `data:image/jpeg;base64,${shot.photoBase64}`
     : photo?.uri ?? kid?.photoUrl ?? null;
-  const digits = (set: (v: string) => void) => (text: string) =>
-    set(toLatinDigits(text).replace(/\D/g, ''));
-
   return (
     <KeyboardAvoidingView style={styles.root} behavior="padding">
       <ScreenHeader
@@ -257,6 +234,23 @@ export function KidFormScreen({ navigation, route }: ScreenProps<'KidForm'>) {
           onChangeText={setName}
           editable={!busy}
         />
+        {classes.length > 0 ? (
+          <View style={styles.field}>
+            <Txt weight="medium">الفصل</Txt>
+            {stages
+              ?.filter(s => s.classes.length > 0)
+              .map(s => (
+                <View key={s.id} style={styles.stage}>
+                  <Txt style={styles.stageName}>{s.name}</Txt>
+                  <Chips
+                    options={s.classes.map(c => ({ id: c.id, label: c.name }))}
+                    chosen={classId ? [classId] : []}
+                    onPress={busy ? undefined : setPicked}
+                  />
+                </View>
+              ))}
+          </View>
+        ) : null}
         <Field
           label="رقم تليفون الأسرة"
           value={familyPhone}
@@ -273,32 +267,7 @@ export function KidFormScreen({ navigation, route }: ScreenProps<'KidForm'>) {
           keyboardType="phone-pad"
           editable={!busy}
         />
-        <View style={styles.field}>
-          <Txt weight="medium">تاريخ الميلاد</Txt>
-          <View style={styles.dateRow}>
-            <DateInput
-              label="يوم"
-              value={day}
-              onChangeText={digits(setDay)}
-              maxLength={2}
-              editable={!busy}
-            />
-            <DateInput
-              label="شهر"
-              value={month}
-              onChangeText={digits(setMonth)}
-              maxLength={2}
-              editable={!busy}
-            />
-            <DateInput
-              label="سنة"
-              value={year}
-              onChangeText={digits(setYear)}
-              maxLength={4}
-              editable={!busy}
-            />
-          </View>
-        </View>
+        <BirthDateField value={birth} onChange={setBirth} editable={!busy} />
       </KeyboardScroll>
 
       <View style={[styles.footer, { paddingBottom: 16 + insets.bottom }]}>
@@ -327,56 +296,21 @@ export function KidFormScreen({ navigation, route }: ScreenProps<'KidForm'>) {
 /** Twins and siblings can look alike, so the servant decides. */
 function confirmDifferent(alike: Kid[]) {
   return new Promise<boolean>(resolve =>
-    Alert.alert(
-      'الوش ده متسجل قبل كده؟',
-      `شبه: ${alike.map(k => k.full_name).join('، ')}`,
-      [
+    showDialog({
+      title: 'الوش ده متسجل قبل كده؟',
+      message: `شبه: ${alike.map(k => k.full_name).join('، ')}`,
+      icon: 'people',
+      tone: 'warn',
+      actions: [
+        { title: 'أيوه هو، ارجع', onPress: () => resolve(false) },
         {
-          text: 'أيوه هو، ارجع',
-          style: 'cancel',
-          onPress: () => resolve(false),
+          title: 'لأ، حد تاني، احفظ',
+          kind: 'cancel',
+          onPress: () => resolve(true),
         },
-        { text: 'لأ، حد تاني، احفظ', onPress: () => resolve(true) },
       ],
-      { cancelable: true, onDismiss: () => resolve(false) },
-    ),
-  );
-}
-
-/** `problem` shows under the input while typing. */
-function Field({
-  label,
-  problem,
-  ...input
-}: { label: string; problem?: string | null } & TextInputProps) {
-  return (
-    <View style={styles.field}>
-      <Txt weight="medium">{label}</Txt>
-      <TextInput
-        accessibilityLabel={label}
-        autoCorrect={false}
-        style={[styles.input, problem ? styles.inputWrong : null]}
-        {...input}
-      />
-      {problem ? (
-        <Txt style={styles.problem} accessibilityLiveRegion="polite">
-          {problem}
-        </Txt>
-      ) : null}
-    </View>
-  );
-}
-
-function DateInput({ label, ...input }: { label: string } & TextInputProps) {
-  return (
-    <TextInput
-      accessibilityLabel={`تاريخ الميلاد، ${label}`}
-      placeholder={label}
-      placeholderTextColor={colors.muted}
-      keyboardType="number-pad"
-      style={[styles.input, styles.dateInput]}
-      {...input}
-    />
+      onDismiss: () => resolve(false),
+    }),
   );
 }
 
@@ -410,22 +344,8 @@ const styles = StyleSheet.create({
   alikeTitle: { fontSize: 16 },
   alikeHint: { fontSize: 13, color: colors.muted },
   field: { gap: 7 },
-  input: {
-    height: 52,
-    borderWidth: 2,
-    borderColor: colors.inputBorder,
-    borderRadius: 15,
-    paddingHorizontal: 16,
-    backgroundColor: colors.white,
-    fontFamily: fonts.regular,
-    fontSize: 16,
-    color: colors.ink,
-    textAlign: 'right',
-  },
-  inputWrong: { borderColor: colors.danger },
-  problem: { fontSize: 13, color: colors.danger },
-  dateRow: { flexDirection: 'row', gap: 10 },
-  dateInput: { flex: 1, textAlign: 'center' },
+  stage: { gap: 6 },
+  stageName: { fontSize: 13, color: colors.muted },
   footer: { paddingTop: 12, paddingHorizontal: 20, gap: 10 },
   error: {
     color: colors.danger,

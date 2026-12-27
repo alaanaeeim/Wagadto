@@ -1,17 +1,23 @@
-import { Alert, Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { useAuth } from '../auth/AuthProvider';
 import { colors } from '../theme';
 import { Icon } from './Icon';
+import { showDialog } from '../lib/dialog';
 
 /** Header icon that signs out, after a confirmation so a stray tap is harmless. */
 export function SignOutButton() {
   const { signOut } = useAuth();
 
   const confirm = () =>
-    Alert.alert('تسجيل خروج', 'عايز تخرج من حسابك؟', [
-      { text: 'لأ', style: 'cancel' },
-      { text: 'خروج', style: 'destructive', onPress: signOut },
-    ]);
+    showDialog({
+      title: 'عايز تخرج من حسابك؟',
+      icon: 'logout',
+      tone: 'danger',
+      actions: [
+        { title: 'خروج', kind: 'danger', onPress: signOut },
+        { title: 'لأ', kind: 'cancel' },
+      ],
+    });
 
   return (
     <Pressable

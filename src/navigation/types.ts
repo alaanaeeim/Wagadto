@@ -1,17 +1,34 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { Kid } from '../lib/kids';
+import type { Person } from '../lib/classes';
+import type { Kid, KidFilter } from '../lib/kids';
 import type { FaceResult } from '../native/NativeFaceRecognizer';
 
 export type RootStackParamList = {
   Login: undefined;
   SuperAdminHome: undefined;
   Account: undefined;
+  /** The only screen until the first password is changed. */
+  FirstPassword: undefined;
+  NewPassword: undefined;
   ServantHome: undefined;
   AdminHome: undefined;
-  Kids: undefined;
+  Classes: undefined;
+
+  /** With a person: edit them. Without: create one for a class or stage. */
+  Person: {
+    person?: Person;
+    newIn?: { role: 'servant' | 'stage_admin'; id: string; label: string };
+  };
+  Class: { id: string };
+  Stage: { id: string };
+  /** Without a filter: the stages to choose from. */
+  Kids: { filter: KidFilter } | undefined;
   KidDetails: { id: string };
-  /** With a kid: edit it. Without: add a new one. Capture returns the shot. */
-  KidForm: { kid?: Kid; shot?: FaceResult } | undefined;
+  /**
+   * With a kid: edit it. Without: add a new one, in the class if given.
+   * Capture returns the shot.
+   */
+  KidForm: { kid?: Kid; classId?: string; shot?: FaceResult } | undefined;
   Attendance: undefined;
   /** Takes a photo of a face and returns it to KidForm. */
   Capture: undefined;

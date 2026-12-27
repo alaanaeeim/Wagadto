@@ -4,15 +4,55 @@ import { useAuth } from '../auth/AuthProvider';
 import { BackButton } from '../components/BackButton';
 import { BottomBar } from '../components/BottomBar';
 import { Btn } from '../components/Btn';
+import { LoadState } from '../components/LoadState';
 import { Txt } from '../components/Txt';
-import { admin, classes } from '../data/mock';
-import { comingSoon } from '../lib/comingSoon';
+import { fetchStages } from '../lib/classes';
+import { dayLabel } from '../lib/dates';
+import {
+  fetchAttendance,
+  fetchKids,
+  lastMeeting,
+  needFollowUp,
+} from '../lib/kids';
+import { useLoad } from '../lib/useLoad';
 import type { ScreenProps } from '../navigation/types';
 import { colors } from '../theme';
+
+async function loadHome() {
+  const [stages, kids, attendance] = await Promise.all([
+    fetchStages(),
+    fetchKids(),
+    fetchAttendance(),
+  ]);
+  return {
+    stages: stages.map(s => s.name).join('، '),
+    kids: kids.length,
+    last: lastMeeting(kids, attendance),
+    followUp: needFollowUp(kids, attendance).length,
+    classes: stages.flatMap(stage =>
+      stage.classes.map(c => {
+        const own = kids.filter(k => k.class_id === c.id);
+        const ids = new Set(own.map(k => k.id));
+        return {
+          id: c.id,
+          // The stage only matters when there is more than one.
+          name: stages.length > 1 ? `${c.name} ${stage.name}` : c.name,
+          servants: c.servants.join('، '),
+          kids: own.length,
+          last: lastMeeting(
+            own,
+            attendance.filter(r => ids.has(r.kid_id)),
+          ),
+        };
+      }),
+    ),
+  };
+}
 
 export function AdminHomeScreen({ navigation }: ScreenProps<'AdminHome'>) {
   const insets = useSafeAreaInsets();
   const { profile } = useAuth();
+  const { data, failed, reload } = useLoad(loadHome);
   // The owner opens this screen as a preview, so give them a way back.
   const canGoBack = navigation.canGoBack();
   return (
@@ -25,88 +65,124 @@ export function AdminHomeScreen({ navigation }: ScreenProps<'AdminHome'>) {
           ) : null}
           <View style={styles.headerText}>
             <Txt weight="bold" style={styles.hello} accessibilityRole="header">
-              أهلًا يا {profile?.full_name ?? admin.name}
+              أهلًا يا {profile?.full_name}
             </Txt>
-            <Txt style={styles.sub}>أمين مرحلة {admin.stage}</Txt>
+            {data ? (
+              <Txt style={styles.sub}>
+                {data.stages
+                  ? `أمين مرحلة ${data.stages}`
+                  : 'لسه مفيش مرحلة متحددة ليك'}
+              </Txt>
+            ) : null}
           </View>
           <Txt weight="verseBold" style={styles.brand}>
             وجدته
           </Txt>
         </View>
-        <View style={styles.rowBottom}>
-          <View style={styles.gap2}>
-            <Txt style={styles.sub}>حضور آخر لقاء</Txt>
-            <Txt weight="bold" style={styles.big}>
-              {admin.lastMeeting.present} من {admin.lastMeeting.total}
-            </Txt>
+        {data ? (
+          <View style={styles.rowBottom}>
+            <View style={styles.gap2}>
+              <Txt style={styles.sub}>
+                {data.last
+                  ? `حضور آخر لقاء، ${dayLabel(data.last.date)}`
+                  : 'المخدومين'}
+              </Txt>
+              <Txt weight="bold" style={styles.big}>
+                {data.last
+                  ? `${data.last.present} من ${data.last.total}`
+                  : data.kids}
+              </Txt>
+            </View>
+            {data.followUp > 0 ? (
+              <View style={styles.pill}>
+                <Txt weight="semibold" style={styles.pillText}>
+                  {data.followUp} محتاجين افتقاد
+                </Txt>
+              </View>
+            ) : null}
           </View>
-          <View style={styles.pill}>
-            <Txt weight="semibold" style={styles.pillText}>
-              {admin.needFollowUp} محتاجين افتقاد
-            </Txt>
-          </View>
-        </View>
+        ) : null}
       </View>
 
       <ScrollView contentContainerStyle={styles.body}>
-        <View style={styles.card}>
-          <View style={styles.cardHead}>
-            <Txt weight="semibold" style={styles.cardTitle}>
-              الفصول
-            </Txt>
-            <Txt style={styles.small}>حضروا من العدد كله</Txt>
+        {!data ? <LoadState failed={failed} onRetry={reload} /> : null}
+        {data ? (
+          <View style={styles.card}>
+            <View style={styles.cardHead}>
+              <Txt weight="semibold" style={styles.cardTitle}>
+                الفصول
+              </Txt>
+              <Txt style={styles.small}>حضور آخر لقاء</Txt>
+            </View>
+            {data.classes.length === 0 ? (
+              <Txt style={styles.empty}>لسه مفيش فصول</Txt>
+            ) : null}
+            {data.classes.map(c => {
+              const share = c.last ? c.last.present / c.last.total : 0;
+              const low = !!c.last && share < 0.75;
+              return (
+                <View key={c.id} style={styles.classRow}>
+                  <View style={styles.classHead}>
+                    <Txt weight="semibold" style={styles.className}>
+                      {c.name} <Txt style={styles.small}>{c.servants}</Txt>
+                    </Txt>
+                    <Txt
+                      weight="semibold"
+                      style={[
+                        styles.classCount,
+                        low && { color: colors.danger },
+                      ]}
+                    >
+                      {c.last
+                        ? `${c.last.present} من ${c.last.total}`
+                        : `${c.kids} مخدوم`}
+                    </Txt>
+                  </View>
+                  <View style={styles.track}>
+                    <View
+                      style={[
+                        styles.fill,
+                        {
+                          width: `${Math.round(100 * share)}%`,
+                          backgroundColor: low ? colors.warn : colors.teal,
+                        },
+                      ]}
+                    />
+                  </View>
+                </View>
+              );
+            })}
           </View>
-          {classes.map(c => {
-            const low = c.present / c.total < 0.75;
-            return (
-              <View key={c.name} style={styles.classRow}>
-                <View style={styles.classHead}>
-                  <Txt weight="semibold" style={styles.className}>
-                    {c.name} <Txt style={styles.small}>{c.servant}</Txt>
-                  </Txt>
-                  <Txt
-                    weight="semibold"
-                    style={[styles.classCount, low && { color: colors.danger }]}
-                  >
-                    {c.present} من {c.total}
-                  </Txt>
-                </View>
-                <View style={styles.track}>
-                  <View
-                    style={[
-                      styles.fill,
-                      {
-                        width: `${Math.round((100 * c.present) / c.total)}%`,
-                        backgroundColor: low ? colors.warn : colors.teal,
-                      },
-                    ]}
-                  />
-                </View>
-              </View>
-            );
-          })}
-        </View>
+        ) : null}
         <View style={styles.actions}>
           <Btn
-            title="إضافة خادم"
+            title="المخدومين"
             fontSize={15}
             style={styles.flex1}
-            onPress={comingSoon}
+            onPress={() => navigation.navigate('Kids')}
           />
           <Btn
-            title="إضافة فصل"
+            title="الفصول"
             variant="outline"
             fontSize={15}
             style={styles.flex1}
-            onPress={comingSoon}
+            onPress={() => navigation.navigate('Classes')}
           />
         </View>
       </ScrollView>
       <BottomBar
         tabs={[
           { label: 'الرئيسية', icon: 'home' },
-          { label: 'الفصول', icon: 'book' },
-          { label: 'الخدام', icon: 'people' },
+          {
+            label: 'الفصول',
+            icon: 'book',
+            onPress: () => navigation.navigate('Classes'),
+          },
+          {
+            label: 'المخدومين',
+            icon: 'people',
+            onPress: () => navigation.navigate('Kids'),
+          },
           { label: 'التقارير', icon: 'chart' },
           {
             label: 'حسابي',
@@ -170,10 +246,12 @@ const styles = StyleSheet.create({
   classRow: { paddingVertical: 9, gap: 8 },
   classHead: {
     flexDirection: 'row',
+    gap: 12,
     alignItems: 'baseline',
     justifyContent: 'space-between',
   },
-  className: { fontSize: 15 },
+  className: { fontSize: 15, flexShrink: 1 },
+  empty: { paddingVertical: 12, color: colors.muted },
   classCount: { fontSize: 14 },
   track: {
     height: 8,

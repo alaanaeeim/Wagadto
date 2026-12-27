@@ -8,6 +8,7 @@ type Variant =
   | 'outline' // teal border
   | 'neutral' // light grey
   | 'danger' // red border on white
+  | 'destructive' // solid red
   | 'light' // white on teal screens
   | 'ghostOnTeal' // outline on teal screens
   | 'camera'; // dark card on camera screens
@@ -17,6 +18,7 @@ const look: Record<Variant, { bg: string; fg: string; border?: string }> = {
   outline: { bg: 'transparent', fg: colors.teal, border: colors.teal },
   neutral: { bg: colors.neutralButton, fg: colors.ink },
   danger: { bg: colors.white, fg: colors.danger, border: colors.danger },
+  destructive: { bg: colors.signOut, fg: colors.white },
   light: { bg: colors.white, fg: colors.teal },
   ghostOnTeal: {
     bg: 'transparent',

@@ -4,13 +4,18 @@ import { AccountScreen } from '../screens/AccountScreen';
 import { AdminHomeScreen } from '../screens/AdminHomeScreen';
 import { AttendanceScreen } from '../screens/AttendanceScreen';
 import { CaptureScreen } from '../screens/CaptureScreen';
+import { ClassScreen } from '../screens/ClassScreen';
+import { ClassesScreen } from '../screens/ClassesScreen';
 import { KidDetailsScreen } from '../screens/KidDetailsScreen';
 import { KidFormScreen } from '../screens/KidFormScreen';
 import { KidsScreen } from '../screens/KidsScreen';
 import { LoginScreen } from '../screens/LoginScreen';
+import { NewPasswordScreen } from '../screens/NewPasswordScreen';
+import { PersonScreen } from '../screens/PersonScreen';
 import { PresentScreen } from '../screens/PresentScreen';
 import { RecognizeScreen } from '../screens/RecognizeScreen';
 import { ServantHomeScreen } from '../screens/ServantHomeScreen';
+import { StageScreen } from '../screens/StageScreen';
 import { SuperAdminHomeScreen } from '../screens/SuperAdminHomeScreen';
 import { UnsureScreen } from '../screens/UnsureScreen';
 import type { RootStackParamList } from './types';
@@ -33,6 +38,8 @@ export function RootNavigator() {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       {!profile ? (
         <Stack.Screen name="Login" component={LoginScreen} />
+      ) : profile.must_change_password ? (
+        <Stack.Screen name="FirstPassword" component={NewPasswordScreen} />
       ) : (
         <>
           {profile.role === 'super_admin' ? (
@@ -44,6 +51,7 @@ export function RootNavigator() {
               {/* The owner can preview the other dashboards. */}
               <Stack.Screen name="ServantHome" component={ServantHomeScreen} />
               <Stack.Screen name="AdminHome" component={AdminHomeScreen} />
+              <Stack.Screen name="Person" component={PersonScreen} />
             </>
           ) : profile.role === 'stage_admin' ? (
             <Stack.Screen name="AdminHome" component={AdminHomeScreen} />
@@ -51,6 +59,10 @@ export function RootNavigator() {
             <Stack.Screen name="ServantHome" component={ServantHomeScreen} />
           )}
           <Stack.Screen name="Account" component={AccountScreen} />
+          <Stack.Screen name="NewPassword" component={NewPasswordScreen} />
+          <Stack.Screen name="Classes" component={ClassesScreen} />
+          <Stack.Screen name="Stage" component={StageScreen} />
+          <Stack.Screen name="Class" component={ClassScreen} />
           <Stack.Screen name="Kids" component={KidsScreen} />
           <Stack.Screen name="KidDetails" component={KidDetailsScreen} />
           <Stack.Screen name="KidForm" component={KidFormScreen} />

@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Linking,
   Pressable,
   ScrollView,
@@ -27,6 +26,7 @@ import {
   toISODate,
 } from '../lib/dates';
 import {
+  className,
   deleteKid,
   fetchKid,
   fetchMonth,
@@ -37,6 +37,7 @@ import {
 import { useLoad } from '../lib/useLoad';
 import type { ScreenProps } from '../navigation/types';
 import { colors } from '../theme';
+import { showDialog, showProblem } from '../lib/dialog';
 
 export function KidDetailsScreen({
   navigation,
@@ -53,11 +54,16 @@ export function KidDetailsScreen({
     ]);
     return { kid, status };
   }, [id, today]);
-  const loadMonth = useCallback(
-    async () => ({ month, rows: await fetchMonth(month) }),
-    [month],
-  );
   const { data, setData, failed, reload } = useLoad(load);
+  // Meeting days are those of the kid's class, known once the kid is loaded.
+  const classId = data?.kid.class_id;
+  const loadMonth = useCallback(
+    async () =>
+      classId === undefined
+        ? null
+        : { month, rows: await fetchMonth(month, classId) },
+    [month, classId],
+  );
   const attendance = useLoad(loadMonth);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -82,7 +88,7 @@ export function KidDetailsScreen({
     } catch (e) {
       console.warn('Saving attendance failed', e);
       show(before);
-      Alert.alert('متسجلش', 'اتأكد من النت وجرب تاني', [{ text: 'تمام' }]);
+      showProblem('متسجلش');
     } finally {
       setSaving(false);
     }
@@ -107,7 +113,7 @@ export function KidDetailsScreen({
     } catch (e) {
       console.warn('Deleting kid failed', e);
       setDeleting(false);
-      Alert.alert('متمسحش', 'اتأكد من النت وجرب تاني', [{ text: 'تمام' }]);
+      showProblem('متمسحش');
     }
   };
 
@@ -115,14 +121,17 @@ export function KidDetailsScreen({
     if (deleting) {
       return;
     }
-    Alert.alert(
-      `تمسح ${kid.full_name}؟`,
-      'بياناته وصورته وكل حضوره وغيابه هيتمسحوا خالص، ومش هينفع يرجعوا.',
-      [
-        { text: 'إلغاء', style: 'cancel' },
-        { text: 'امسح', style: 'destructive', onPress: remove },
+    showDialog({
+      title: `تمسح ${kid.full_name}؟`,
+      message:
+        'بياناته وصورته وكل حضوره وغيابه هيتمسحوا خالص، ومش هينفع يرجعوا.',
+      icon: 'trash',
+      tone: 'danger',
+      actions: [
+        { title: 'امسح', kind: 'danger', onPress: remove },
+        { title: 'إلغاء', kind: 'cancel' },
       ],
-    );
+    });
   };
 
   // Until the chosen month arrives, the old one's data is still here.
@@ -189,24 +198,31 @@ export function KidDetailsScreen({
               <Txt weight="bold" style={styles.name} accessibilityRole="header">
                 {kid.full_name}
               </Txt>
+              <View style={styles.tags}>
+                {[
+                  className(kid),
+                  kid.birth_date ? ageLabel(kid.birth_date) : null,
+                ].map(tag =>
+                  tag ? (
+                    <View key={tag} style={styles.classTag}>
+                      <Txt weight="semibold" style={styles.classTagText}>
+                        {tag}
+                      </Txt>
+                    </View>
+                  ) : null,
+                )}
+              </View>
               {kid.birth_date ? (
-                <>
-                  <View style={styles.classTag}>
-                    <Txt weight="semibold" style={styles.classTagText}>
-                      {ageLabel(kid.birth_date)}
-                    </Txt>
-                  </View>
-                  <View
-                    style={styles.birth}
-                    accessible
-                    accessibilityLabel={`تاريخ الميلاد ${fullDate(
-                      kid.birth_date,
-                    )}`}
-                  >
-                    <Icon name="cake" size={18} color={colors.goldDeep} />
-                    <Txt style={styles.small}>{fullDate(kid.birth_date)}</Txt>
-                  </View>
-                </>
+                <View
+                  style={styles.birth}
+                  accessible
+                  accessibilityLabel={`تاريخ الميلاد ${fullDate(
+                    kid.birth_date,
+                  )}`}
+                >
+                  <Icon name="cake" size={18} color={colors.goldDeep} />
+                  <Txt style={styles.small}>{fullDate(kid.birth_date)}</Txt>
+                </View>
               ) : null}
             </View>
           </View>
@@ -372,6 +388,7 @@ const styles = StyleSheet.create({
   profileText: { gap: 8, flexShrink: 1, alignItems: 'flex-start' },
   photo: { width: 96, height: 112, borderRadius: 18 },
   name: { fontSize: 21 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   classTag: {
     backgroundColor: colors.mint,
     borderRadius: 10,

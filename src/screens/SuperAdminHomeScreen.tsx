@@ -13,15 +13,30 @@ import { Txt } from '../components/Txt';
 import type { ScreenProps } from '../navigation/types';
 import { colors } from '../theme';
 
-// What the owner will manage; each opens once its phase is built.
-const MANAGE: { title: string; note: string; icon: IconName }[] = [
+const MANAGE: {
+  title: string;
+  note: string;
+  icon: IconName;
+  screen: 'Kids' | 'Recognize' | 'Classes';
+}[] = [
   {
-    title: 'المراحل والفصول',
-    note: 'ابتدائي، إعدادي، ثانوي وفصولهم',
-    icon: 'book',
+    title: 'المخدومين',
+    note: 'كل مرحلة وفصل بمخدومينه',
+    icon: 'person',
+    screen: 'Kids',
   },
-  { title: 'أمناء المراحل', note: 'تعيين أمين لكل مرحلة', icon: 'shield' },
-  { title: 'الخدام', note: 'حسابات الخدام وفصولهم', icon: 'people' },
+  {
+    title: 'غياب النهارده',
+    note: 'بالكاميرا أو بإيدك',
+    icon: 'camera',
+    screen: 'Recognize',
+  },
+  {
+    title: 'المراحل والخدام',
+    note: 'كل مرحلة بفصولها وخدامها',
+    icon: 'book',
+    screen: 'Classes',
+  },
 ];
 
 export function SuperAdminHomeScreen({
@@ -66,42 +81,17 @@ export function SuperAdminHomeScreen({
             <Txt weight="semibold" style={styles.cardTitle}>
               إدارة التطبيق
             </Txt>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => navigation.navigate('Kids')}
-              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-            >
-              <View style={styles.rowIcon}>
-                <Icon name="person" size={22} color={colors.teal} />
-              </View>
-              <View style={styles.rowText}>
-                <Txt weight="semibold" style={styles.rowTitle}>
-                  المخدومين
-                </Txt>
-                <Txt style={styles.small}>إضافة وتعديل البيانات والصور</Txt>
-              </View>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => navigation.navigate('Recognize')}
-              style={({ pressed }) => [
-                styles.row,
-                styles.divider,
-                pressed && styles.pressed,
-              ]}
-            >
-              <View style={styles.rowIcon}>
-                <Icon name="camera" size={22} color={colors.teal} />
-              </View>
-              <View style={styles.rowText}>
-                <Txt weight="semibold" style={styles.rowTitle}>
-                  غياب النهارده
-                </Txt>
-                <Txt style={styles.small}>بالكاميرا أو بإيدك</Txt>
-              </View>
-            </Pressable>
-            {MANAGE.map(item => (
-              <View key={item.title} style={[styles.row, styles.divider]}>
+            {MANAGE.map((item, i) => (
+              <Pressable
+                key={item.screen}
+                accessibilityRole="button"
+                onPress={() => navigation.navigate(item.screen)}
+                style={({ pressed }) => [
+                  styles.row,
+                  i > 0 && styles.divider,
+                  pressed && styles.pressed,
+                ]}
+              >
                 <View style={styles.rowIcon}>
                   <Icon name={item.icon} size={22} color={colors.teal} />
                 </View>
@@ -111,12 +101,7 @@ export function SuperAdminHomeScreen({
                   </Txt>
                   <Txt style={styles.small}>{item.note}</Txt>
                 </View>
-                <View style={styles.soon}>
-                  <Txt weight="medium" style={styles.soonText}>
-                    قريبًا
-                  </Txt>
-                </View>
-              </View>
+              </Pressable>
             ))}
           </View>
 
@@ -220,13 +205,6 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, gap: 2 },
   rowTitle: { fontSize: 15 },
   small: { fontSize: 13, color: colors.muted },
-  soon: {
-    backgroundColor: colors.neutralButton,
-    borderRadius: 10,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-  },
-  soonText: { fontSize: 12, color: colors.muted },
   previews: { gap: 10, marginTop: 4 },
   preview: {
     height: 52,

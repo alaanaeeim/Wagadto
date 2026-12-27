@@ -19,7 +19,7 @@ import {
   fetchAttendance,
   fetchKids,
   firstName,
-  meetingDates,
+  lastMeeting as findLastMeeting,
   needFollowUp,
 } from '../lib/kids';
 import { useLoad } from '../lib/useLoad';
@@ -31,13 +31,9 @@ async function loadHome() {
     fetchKids(),
     fetchAttendance(),
   ]);
-  const date = meetingDates(attendance)[0];
-  const present = attendance.filter(
-    r => r.meeting_date === date && r.present,
-  ).length;
   return {
     kids,
-    lastMeeting: date ? { date, present, absent: kids.length - present } : null,
+    lastMeeting: findLastMeeting(kids, attendance),
     followUp: needFollowUp(kids, attendance),
   };
 }
@@ -47,6 +43,7 @@ export function ServantHomeScreen({ navigation }: ScreenProps<'ServantHome'>) {
   const { profile } = useAuth();
   const { data, failed, reload } = useLoad(loadHome);
   const lastMeeting = data?.lastMeeting;
+  const absent = lastMeeting ? lastMeeting.total - lastMeeting.present : 0;
   // The owner opens this screen as a preview, so give them a way back.
   const canGoBack = navigation.canGoBack();
   return (
@@ -113,7 +110,7 @@ export function ServantHomeScreen({ navigation }: ScreenProps<'ServantHome'>) {
                 <View
                   style={[
                     styles.barPart,
-                    { flex: lastMeeting.absent, backgroundColor: colors.warn },
+                    { flex: absent, backgroundColor: colors.warn },
                   ]}
                 />
               </View>
@@ -128,7 +125,7 @@ export function ServantHomeScreen({ navigation }: ScreenProps<'ServantHome'>) {
                   weight="semibold"
                   style={[styles.count, { color: colors.danger }]}
                 >
-                  {lastMeeting.absent} غابوا
+                  {absent} غابوا
                 </Txt>
               </View>
             </View>

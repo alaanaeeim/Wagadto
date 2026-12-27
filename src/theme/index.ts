@@ -26,6 +26,8 @@ export const colors = {
   // Clear red for sign out, so it stands out on the teal header.
   signOut: '#E04545',
   warn: '#E08A5B',
+  // Behind dialogs.
+  backdrop: 'rgba(7, 45, 44, 0.65)',
   outlineOnTeal: '#8FC2BE',
 };
 

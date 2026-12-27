@@ -9,6 +9,7 @@ import { useEffect, useRef } from 'react';
 import BootSplash from 'react-native-bootsplash';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/auth/AuthProvider';
+import { DialogHost } from './src/components/DialogHost';
 import { RootNavigator } from './src/navigation/RootNavigator';
 
 // Keep the native splash visible at least this long (milliseconds).
@@ -36,9 +37,11 @@ function App() {
     <SafeAreaProvider>
       <AuthProvider>
         <SplashGate />
-        <NavigationContainer>
-          <RootNavigator />
-        </NavigationContainer>
+        <DialogHost>
+          <NavigationContainer>
+            <RootNavigator />
+          </NavigationContainer>
+        </DialogHost>
       </AuthProvider>
     </SafeAreaProvider>
   );

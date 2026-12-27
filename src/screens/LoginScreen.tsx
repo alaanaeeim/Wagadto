@@ -18,7 +18,7 @@ import { colors, fonts } from '../theme';
 export function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { signIn } = useAuth();
-  const [username, setUsername] = useState('');
+  const [loginName, setLoginName] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,7 +31,7 @@ export function LoginScreen() {
     }
     setBusy(true);
     setError(null);
-    const message = await signIn(username, password);
+    const message = await signIn(loginName, password);
     setBusy(false);
     if (message) {
       setError(message);
@@ -60,13 +60,13 @@ export function LoginScreen() {
 
         <View style={[styles.sheet, { paddingBottom: 28 + insets.bottom }]}>
           <View style={styles.field}>
-            <Txt weight="medium" style={styles.label} nativeID="username">
-              اسم المستخدم أو الإيميل
+            <Txt weight="medium" style={styles.label} nativeID="login">
+              رقم التليفون
             </Txt>
             <TextInput
-              accessibilityLabelledBy="username"
-              value={username}
-              onChangeText={setUsername}
+              accessibilityLabelledBy="login"
+              value={loginName}
+              onChangeText={setLoginName}
               autoCapitalize="none"
               autoCorrect={false}
               textContentType="username"
@@ -113,7 +113,7 @@ export function LoginScreen() {
           >
             <ActivityIndicator color={colors.white} />
           </Btn>
-          <Txt style={styles.hint}>نسيت كلمة السر؟ كلم أمين المرحلة</Txt>
+          <Txt style={styles.hint}>نسيت كلمة السر؟ كلم مسؤول الخدمة</Txt>
         </View>
       </KeyboardScroll>
     </KeyboardAvoidingView>

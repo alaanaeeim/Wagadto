@@ -1,6 +1,6 @@
 import { useIsFocused } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, StatusBar, StyleSheet, Vibration, View } from 'react-native';
+import { StatusBar, StyleSheet, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn } from '../components/Btn';
 import { CameraHeader } from '../components/CameraHeader';
@@ -21,6 +21,7 @@ import {
 import { useLoad } from '../lib/useLoad';
 import type { ScreenProps } from '../navigation/types';
 import { colors } from '../theme';
+import { showProblem } from '../lib/dialog';
 
 type Status =
   | { kind: 'looking' | 'unknown' }
@@ -78,9 +79,7 @@ export function RecognizeScreen({ navigation }: ScreenProps<'Recognize'>) {
         console.warn('Saving attendance failed', e);
         mark(!present);
         setStatus({ kind: 'looking' });
-        Alert.alert('متسجلش', `${firstName(kid)}: اتأكد من النت وجرب تاني`, [
-          { text: 'تمام' },
-        ]);
+        showProblem('متسجلش', `${firstName(kid)}: اتأكد من النت وجرب تاني`);
       }
     },
     [date, setData],
