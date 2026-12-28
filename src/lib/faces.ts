@@ -25,17 +25,22 @@ const DUPLICATE = 0.5;
 // Faces smaller than this share of the picture are people in the background.
 const MIN_SIZE = 0.15;
 
-function normalize(v: number[]) {
+/** Length 1, so multiplying two faces gives how alike they are. */
+export function normalize(v: number[]) {
   const length = Math.hypot(...v) || 1;
   return v.map(x => x / length);
 }
+
+/** How alike two normalized faces are, from -1 to 1. */
+export const similarity = (a: number[], b: number[]) =>
+  a.reduce((sum, x, i) => sum + x * b[i], 0);
 
 /** Every kid with how alike the face is, most alike first. */
 function rank(embedding: number[], faces: Face[]) {
   const v = normalize(embedding);
   const best = new Map<string, number>();
   for (const face of faces) {
-    const score = face.vector.reduce((sum, x, i) => sum + x * v[i], 0);
+    const score = similarity(face.vector, v);
     best.set(face.kidId, Math.max(score, best.get(face.kidId) ?? -1));
   }
   return [...best]

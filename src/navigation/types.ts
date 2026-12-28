@@ -1,5 +1,6 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { Person } from '../lib/classes';
+import type { FeastCard } from '../lib/feast';
 import type { Kid, KidFilter } from '../lib/kids';
 import type { FaceResult } from '../native/NativeFaceRecognizer';
 
@@ -33,6 +34,11 @@ export type RootStackParamList = {
   /** Takes a photo of a face and returns it to KidForm. */
   Capture: undefined;
   Recognize: undefined;
+  /** Feast gifts: the notes, the cards, and giving them by camera. */
+  Feast: undefined;
+  FeastSetup: undefined;
+  FeastCamera: undefined;
+  FeastCard: { card: FeastCard };
   Unsure: undefined;
   Present: { name: string };
 };

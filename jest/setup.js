@@ -38,3 +38,15 @@ jest.mock('@react-native-clipboard/clipboard', () => ({
   __esModule: true,
   default: { setString: jest.fn() },
 }));
+
+const mockStored = new Map();
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  __esModule: true,
+  default: {
+    getAllKeys: async () => [...mockStored.keys()],
+    getItem: async key => mockStored.get(key) ?? null,
+    setItem: async (key, value) => mockStored.set(key, value),
+    removeItem: async key => mockStored.delete(key),
+    removeMany: async keys => keys.forEach(k => mockStored.delete(k)),
+  },
+}));

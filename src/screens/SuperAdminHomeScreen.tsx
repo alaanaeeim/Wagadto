@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthProvider';
+import { BottomBar } from '../components/BottomBar';
 import { Icon, IconName } from '../components/Icon';
 import { SignOutButton } from '../components/SignOutButton';
 import { Txt } from '../components/Txt';
@@ -48,7 +49,7 @@ export function SuperAdminHomeScreen({
   return (
     <View style={styles.root}>
       <StatusBar barStyle="light-content" />
-      <ScrollView contentContainerStyle={{ paddingBottom: 24 + insets.bottom }}>
+      <ScrollView contentContainerStyle={styles.scroll}>
         <View style={[styles.header, { paddingTop: 20 + insets.top }]}>
           <View style={styles.rowTop}>
             <View style={styles.gap4}>
@@ -125,6 +126,26 @@ export function SuperAdminHomeScreen({
           </View>
         </View>
       </ScrollView>
+      <BottomBar
+        tabs={[
+          { label: 'الرئيسية', icon: 'home' },
+          {
+            label: 'المخدومين',
+            icon: 'people',
+            onPress: () => navigation.navigate('Kids'),
+          },
+          {
+            label: 'العيد',
+            icon: 'gift',
+            onPress: () => navigation.navigate('Feast'),
+          },
+          {
+            label: 'حسابي',
+            icon: 'person',
+            onPress: () => navigation.navigate('Account'),
+          },
+        ]}
+      />
     </View>
   );
 }
@@ -152,6 +173,7 @@ function PreviewButton({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
+  scroll: { paddingBottom: 24 },
   header: {
     backgroundColor: colors.teal,
     paddingHorizontal: 20,
