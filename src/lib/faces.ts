@@ -32,7 +32,7 @@ export function normalize(v: number[]) {
 }
 
 /** How alike two normalized faces are, from -1 to 1. */
-export const similarity = (a: number[], b: number[]) =>
+const similarity = (a: number[], b: number[]) =>
   a.reduce((sum, x, i) => sum + x * b[i], 0);
 
 /** Every kid with how alike the face is, most alike first. */

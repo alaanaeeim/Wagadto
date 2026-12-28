@@ -8,8 +8,7 @@ npm i --no-save three@0.170 three-gpu-pathtracer@0.0.23 three-mesh-bvh@0.7.8 har
 export OIDN=<فولدر Intel Open Image Denoise 2.3>   # من github.com/RenderKit/oidn/releases
 mkdir -p out && node text.mjs                       # الكلام
 node shot.mjs 'card.html?v=10&s=0.5' 40             # معاينة في ثواني
-node shot.mjs 'card.html?v=10&s=1&n=400&t=95' 150   # النهائي، وكرره لـ 5 و20 و0
-node shot.mjs 'card.html?v=10&s=1&n=400&t=95&wide' 170   # نفس المشهد أوسع، لشاشة الموبايل (scene)
+node shot.mjs 'card.html?v=10&s=1&n=400&t=95&wide' 170   # النهائي: الكارت (card) ومشهد الشاشة (scene)، وكرره لـ 5 و20 و0
 node shot.mjs 'gift.html' 60                        # العلبة وغطاها
 cp out/*.webp ../../assets/feast/
 ```

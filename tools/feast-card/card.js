@@ -3,7 +3,7 @@ import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const { PI, sin, cos, sqrt, max, min, abs } = Math;
-export const DOOR = { half: 4.7, spring: -0.9, bottom: -8.6 };
+export const DOOR = { half: 6.6, spring: 0, bottom: -8.6 };
 export const THEMES = {
   5: { main: '#0f8f7e', deep: '#0a6458', sky: ['#0d2a4f', '#2c6f95', '#ffd3a1'] },
   10: { main: '#e0402f', deep: '#a82318', sky: ['#17235c', '#5b5fae', '#ffc2a0'] },
@@ -39,33 +39,33 @@ export async function build(value, text) {
   const windowAt = (x, y, z, h, tall, to) => { add(pane(h, tall - h, 0), glow, x, y, z + 0.03, to); add(ext(band(h, h + 0.2, tall - h, -0.05), 0.2, 0.06), trim, x, y, z, to); rbox(0.09, tall, 0.1, trim, x, y + tall / 2, z + 0.1, 0.03, to); for (const k of [0.33, 0.62]) rbox(h * 2, 0.09, 0.1, trim, x, y + tall * k, z + 0.1, 0.03, to); rbox(h * 2 + 0.75, 0.2, 0.5, trim, x, y - 0.12, z + 0.2, 0.08, to); ledge(h * 2 + 0.7, 0.5, x, y - 0.03, z + 0.24, 0.2, to); };
 
   // ---- church
-  const D = DOOR, front = shapeOf([[-6.3, -9.4], [6.3, -9.4], [6.3, 5.3], [-6.3, 5.3]]); front.holes.push(archP(D.half + 0.1, D.spring, -9.3, THREE.Path));
+  const D = DOOR, front = shapeOf([[-8.3, -9.4], [8.3, -9.4], [8.3, 7.6], [-8.3, 7.6]]); front.holes.push(archP(D.half + 0.1, D.spring, -9.3, THREE.Path));
   add(ext(front, 1.4, 0.1, 64), wall, 0, 0, -1.5);
-  for (const s of [-1, 1]) for (let i = 0; i < 8; i++) rbox(i % 2 ? 0.62 : 0.95, 0.68, 0.3, trim, s * (6.3 - (i % 2 ? 0.26 : 0.42)), 4.65 - i * 0.78, 0.05, 0.1);
-  rbox(13.3, 0.5, 2.2, trim, 0, 5.45, -0.7, 0.16); ledge(13.3, 2.0, 0, 5.68, -0.6, 0.5);
-  add(new THREE.CylinderGeometry(4.35, 4.35, 1.7, 96), wall, 0, 6.5, -4.6); for (let i = -4; i <= 4; i++) { const a = i * 0.32, g = new THREE.Group(); g.position.set(4.36 * sin(a), 5.95, -4.6 + 4.36 * cos(a)); g.rotation.y = a; church.add(g); add(pane(0.3, 0.72, 0), glow, 0, 0, 0.03, g); add(ext(band(0.3, 0.42, 0.72, 0), 0.08, 0.04), trim, 0, 0, 0, g); }
-  dome(0, 7.6, -4.6, 4.45, 5.0, 14, 0.6); cross(0, 13.7, -4.6, 0.95);
-  for (const s of [-1, 1]) { const x = s * 7.75; rbox(2.9, 13.4, 2.8, wall, x, -2.8, -1.9, 0.14); rbox(3.4, 0.42, 3.3, trim, x, 3.75, -1.9, 0.14); rbox(3.15, 0.3, 3.0, trim, x, -1.05, -1.9, 0.1); ledge(3.4, 3.0, x, 3.94, -1.9, 0.34); dome(x, 4.55, -1.9, 1.36, 2.2, 10, s); cross(x, 7.75, -1.9, 0.55); windowAt(x, 0.2, -0.5, 0.62, 2.7); windowAt(x, -5.2, -0.5, 0.62, 3.0); }
+  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) rbox(i % 2 ? 0.5 : 0.78, 0.68, 0.3, trim, s * (8.3 - (i % 2 ? 0.2 : 0.34)), 6.95 - i * 0.78, 0.05, 0.1);
+  rbox(17.2, 0.5, 2.2, trim, 0, 7.75, -0.7, 0.16); ledge(17.2, 2.0, 0, 7.98, -0.6, 0.5);
+  add(new THREE.CylinderGeometry(3.6, 3.6, 1.7, 96), wall, 0, 8.6, -4.6); for (let i = -4; i <= 4; i++) { const a = i * 0.32, g = new THREE.Group(); g.scale.setScalar(0.85); g.position.set(3.61 * sin(a), 8.35, -4.6 + 3.61 * cos(a)); g.rotation.y = a; church.add(g); add(pane(0.3, 0.72, 0), glow, 0, 0, 0.03, g); add(ext(band(0.3, 0.42, 0.72, 0), 0.08, 0.04), trim, 0, 0, 0, g); }
+  dome(0, 9.65, -4.6, 3.7, 3.9, 14, 0.6); cross(0, 14.45, -4.6, 0.8);
+  for (const s of [-1, 1]) { const x = s * 9.4; rbox(2.1, 14.6, 2.8, wall, x, -2.2, -1.9, 0.14); rbox(2.5, 0.42, 3.3, trim, x, 4.95, -1.9, 0.14); rbox(2.3, 0.3, 3.0, trim, x, -0.4, -1.9, 0.1); ledge(2.5, 3.0, x, 5.14, -1.9, 0.34); dome(x, 5.75, -1.9, 1.02, 1.75, 10, s); cross(x, 8.35, -1.9, 0.45); windowAt(x, 0.9, -0.5, 0.46, 2.6); windowAt(x, -4.8, -0.5, 0.46, 2.9); }
   // the door: stone arch, then a pine garland with berries and lights
   add(ext(band(D.half, D.half + 0.75, D.spring, D.bottom - 0.6), 0.8, 0.12, 96), trim, 0, 0, -0.1);
   { const pts = []; for (let y = D.bottom - 0.3; y < D.spring; y += 0.1) pts.push([-(D.half + 0.42), y]); for (let a = PI; a > 0; a -= 0.02) pts.push([(D.half + 0.42) * cos(a), D.spring + (D.half + 0.42) * sin(a)]); for (let y = D.spring; y > D.bottom - 0.3; y -= 0.1) pts.push([D.half + 0.42, y]);
     const parts = [[], []], up = new THREE.Vector3(0, 1, 0); for (let i = 0; i < 7200; i++) { const f = rnd() * (pts.length - 1), k = f | 0, p = pts[k], q = pts[min(k + 1, pts.length - 1)], tx = q[0] - p[0], ty = q[1] - p[1], n = Math.hypot(tx, ty) || 1; const a = rnd() * 2 * PI; const dir = new THREE.Vector3((tx / n) * 0.75 * (rnd() > 0.25 ? 1 : -1) + (-ty / n) * cos(a), (ty / n) * 0.75 + (tx / n) * cos(a), abs(sin(a)) * 0.9 + 0.08).normalize(); const g = new THREE.ConeGeometry(rr(0.028, 0.045), rr(0.4, 0.68), 4, 1); g.translate(0, 0.22, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir)); g.translate(p[0], p[1], 0.85); parts[i % 2].push(g); }
     add(mergeGeometries(parts[0]), green); add(mergeGeometries(parts[1]), green2);
-    const N = 25; for (let i = 0; i <= N; i++) { const p = pts[Math.round((i / N) * (pts.length - 1))], j = i % 2; if (j) { for (let b = 0; b < 3; b++) ball(rr(0.15, 0.2), berry, p[0] + 0.2 * cos(b * 2.1 + i), p[1] + 0.2 * sin(b * 2.1 + i), 1.38 + 0.05 * b); } else ball(0.17, bulb, p[0] + rr(-0.15, 0.15), p[1] + rr(-0.1, 0.1), 1.42); }
+    const N = 31; for (let i = 0; i <= N; i++) { const p = pts[Math.round((i / N) * (pts.length - 1))], j = i % 2; if (j) { for (let b = 0; b < 3; b++) ball(rr(0.15, 0.2), berry, p[0] + 0.2 * cos(b * 2.1 + i), p[1] + 0.2 * sin(b * 2.1 + i), 1.38 + 0.05 * b); } else ball(0.17, bulb, p[0] + rr(-0.15, 0.15), p[1] + rr(-0.1, 0.1), 1.42); }
     // bow on top
     const bow = new THREE.Group(); bow.position.set(0, D.spring + D.half + 0.55, 1.6); church.add(bow); const red = M(T.main, 0.35); for (const s of [-1, 1]) { const l = ball(0.62, red, s * 0.72, 0.16, 0, bow); l.scale.set(1.15, 0.72, 0.42); l.rotation.z = s * 0.35; const t = shapeOf([[0, 0], [s * 0.75, -1.5], [s * 0.42, -1.38], [s * 0.2, -1.62], [-s * 0.12, -0.1]]); add(ext(t, 0.05, 0.05), red, s * 0.08, 0, -0.06, bow); } ball(0.3, red, 0, 0.1, 0.22, bow); }
   // string of lights under the cornice
-  for (const [x0, x1] of [[-6.1, 0], [0, 6.1]]) { const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x0, 5.05, 0.3), new THREE.Vector3((x0 + x1) / 2, 3.9, 0.45), new THREE.Vector3(x1, 5.05, 0.3)); add(new THREE.TubeGeometry(c, 40, 0.03, 6), roofD); const cols = ['#ffcf6e', '#ff6a55', '#7fe0c0', '#ffe9b0']; for (let i = 1; i < 9; i++) { const p = c.getPoint(i / 9), b = ball(0.15, lamp(cols[i % 4], 3.2), p.x, p.y - 0.16, p.z); b.scale.y = 1.3; } }
+  for (const [x0, x1] of [[-8.1, 0], [0, 8.1]]) { const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x0, 7.35, 0.3), new THREE.Vector3((x0 + x1) / 2, 6.3, 0.45), new THREE.Vector3(x1, 7.35, 0.3)); add(new THREE.TubeGeometry(c, 40, 0.03, 6), roofD); const cols = ['#ffcf6e', '#ff6a55', '#7fe0c0', '#ffe9b0']; for (let i = 1; i < 9; i++) { const p = c.getPoint(i / 9), b = ball(0.15, lamp(cols[i % 4], 3.2), p.x, p.y - 0.16, p.z); b.scale.y = 1.3; } }
 
   // ---- ground
   const noise = (x, z) => 0.32 * sin(x * 0.55 + 1) * cos(z * 0.5) + 0.16 * sin(x * 1.3 + z * 0.9) + 0.1 * cos(x * 0.8 - z * 1.7);
   const floor = (x, z) => -8.9 - (z < 1.2 ? 0 : (z - 1.2) * 0.72) + noise(x, z) * min(1, max(0.25, abs(x) / 6)) + (abs(x) > 6 ? (abs(x) - 6) * 0.16 : 0) - 0.02 * max(0, z - 5) ** 2;
   { const g = new THREE.PlaneGeometry(48, 52, 280, 300); g.rotateX(-PI / 2); g.translate(0, 0, 4); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, floor(p.getX(i), p.getZ(i)) + (p.getZ(i) < -6 ? (-6 - p.getZ(i)) * 0.22 : 0)); g.computeVertexNormals(); add(g, snow, 0, 0, 0, scene); }
   const tree = (x, z, h, seed) => { const g = new THREE.Group(); g.position.set(x, floor(x, z) - 0.1, z); g.scale.setScalar(h / 8); scene.add(g); add(new THREE.CylinderGeometry(0.35, 0.45, 1.6, 20), wood, 0, 0.6, 0, g); for (let k = 0; k < 4; k++) { const r = 2.5 - k * 0.5, y = 1.1 + k * 1.55, H = 2.9 - k * 0.2; const c = new THREE.CubicBezierCurve(new THREE.Vector2(r, 0), new THREE.Vector2(r * 0.62, H * 0.22), new THREE.Vector2(r * 0.25, H * 0.65), new THREE.Vector2(0.001, H)); add(new THREE.LatheGeometry([new THREE.Vector2(0, 0.25), new THREE.Vector2(r * 0.9, -0.1), ...c.getPoints(24)], 64), k % 2 ? green2 : green, 0, y, 0, g); snowOn(c, 0, y, 0, 0.16, 0.17, 6, g, seed + k * 1.7); } const st = []; for (let i = 0; i < 10; i++) { const a = (i / 10) * 2 * PI, r = i % 2 ? 0.27 : 0.62; st.push([r * sin(a), r * cos(a)]); } add(ext(shapeOf(st), 0.1, 0.06), gold, 0, 9.1, 0, g); };
-  tree(-10.4, -5.5, 9.5, 0.3); tree(10.6, -5.2, 10.5, 1.2); tree(-13, -9, 11, 2); tree(13, -9.5, 11.5, 2.6); tree(-9.1, 1.6, 5.4, 3.1); 
+  tree(-12.6, -5.5, 9.5, 0.3); tree(12.8, -5.2, 10.5, 1.2); tree(-15, -9, 11, 2); tree(15.2, -9.5, 11.5, 2.6); tree(-9.3, 1.6, 4.4, 3.1); 
   // gifts by the door
   const gift = (x, z, w, h, c, r, ry) => { const g = new THREE.Group(); g.position.set(x, floor(x, z) - 0.12, z); g.rotation.y = ry; scene.add(g); const m = M(c, 0.4), b = M(r, 0.3); rbox(w, h, w, m, 0, h / 2, 0, 0.08, g); rbox(w * 1.08, h * 0.24, w * 1.08, m, 0, h * 0.93, 0, 0.07, g); rbox(w * 0.2, h * 1.03, w * 1.03, b, 0, h * 0.52, 0, 0.03, g); rbox(w * 1.03, h * 1.03, w * 0.2, b, 0, h * 0.52, 0, 0.03, g); rbox(w * 0.21, h * 0.26, w * 1.11, b, 0, h * 0.94, 0, 0.03, g); rbox(w * 1.11, h * 0.26, w * 0.21, b, 0, h * 0.94, 0, 0.03, g); for (const s of [-1, 1]) { const t = add(new THREE.TorusGeometry(w * 0.17, w * 0.055, 14, 40), b, s * w * 0.17, h * 1.05 + w * 0.13, 0, g); t.scale.set(1.15, 0.8, 1.6); t.rotation.z = s * 0.5; } ball(w * 0.085, b, 0, h * 1.08 + w * 0.04, 0, g); };
-  gift(6.5, 2.4, 1.9, 1.7, '#fff4e2', T.main, 0.35); gift(8.5, 2.7, 1.5, 2.3, T.main, '#ffd27a', -0.3); gift(7.6, 4.2, 1.35, 1.05, '#ffc04a', '#fffaf0', 0.15);
+  gift(7.75, 2.4, 1.6, 1.45, '#fff4e2', T.main, 0.35); gift(9.35, 2.5, 1.25, 1.95, T.main, '#ffd27a', -0.3); gift(8.65, 4.1, 1.15, 0.9, '#ffc04a', '#fffaf0', 0.15);
 
   // ---- words and the tag with the gift
   if (value) { const red = M(T.main, 0.22); words('title', 2.08, 0.42, 0.05, red, 2.5, -11.5, 7.2, scene); }
@@ -75,7 +75,7 @@ export async function build(value, text) {
     const c = new THREE.CatmullRomCurve3([[0, h - 0.2, 0.3], [0.25, h + 0.6, 0.55], [0.95, h + 1.05, 0.2], [1.6, h + 0.75, -0.2]].map(p => new THREE.Vector3(...p))); add(new THREE.TubeGeometry(c, 40, 0.06, 10), gold, 0, 0, 0, tag); }
 
   // ---- falling snow
-  for (let i = 0; i < 95; i++) { const z = rr(-6, 14), x = rr(-10, 10), y = rr(-9, 15); if (z > -1 && abs(x) < 5.6 && y < 5) continue; add(new THREE.SphereGeometry(rr(0.05, 0.13), 10, 8), white, x, y, z, scene); }
+  for (let i = 0; i < 95; i++) { const z = rr(-6, 14), x = rr(-10, 10), y = rr(-9, 15); if (z > -1 && abs(x) < 7.4 && y < 7.3) continue; add(new THREE.SphereGeometry(rr(0.05, 0.13), 10, 8), white, x, y, z, scene); }
 
   for (let i = 0; i < 90; i++) { const z = rr(-6, 8), x = rr(-16, 16), y = rr(-10, 24); if (abs(x) < 10.5 && y < 15.5) continue; add(new THREE.SphereGeometry(rr(0.05, 0.13), 10, 8), white, x, y, z, scene); }
 

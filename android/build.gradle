@@ -18,4 +18,13 @@ buildscript {
     }
 }
 
+// This library asks for SDK 35 whatever the app uses, and release builds refuse it.
+subprojects { library ->
+    if (library.name == "react-native-image-picker") {
+        library.afterEvaluate {
+            library.android.compileSdkVersion rootProject.ext.compileSdkVersion
+        }
+    }
+}
+
 apply plugin: "com.facebook.react.rootproject"

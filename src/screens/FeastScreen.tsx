@@ -15,6 +15,7 @@ import { FeastCardView } from '../components/feast/FeastCardView';
 import { Icon } from '../components/Icon';
 import { LoadState } from '../components/LoadState';
 import { Txt } from '../components/Txt';
+import { askDeleteCard } from '../lib/askDeleteCard';
 import { dayCount } from '../lib/count';
 import {
   daysUntil,
@@ -24,11 +25,15 @@ import {
   nextFeastDate,
   uploadPhotos,
 } from '../lib/feast';
+import { useSaveCards } from '../lib/useSaveCards';
 import { useLoad } from '../lib/useLoad';
 import type { ScreenProps } from '../navigation/types';
 import { colors } from '../theme';
 
-const COLUMNS = 3;
+const COLUMNS = 2;
+const GAP = 14;
+// White space around each card, as on a printed photo.
+const FRAME = 7;
 
 function countdown(date: string) {
   const days = daysUntil(date);
@@ -51,11 +56,12 @@ export function FeastScreen({ navigation }: ScreenProps<'Feast'>) {
     return { current: await fetchFeast() };
   }, []);
   const { data, failed, reload } = useLoad(load);
+  const { saving, save } = useSaveCards();
   const feast = data?.current?.feast;
   const cards = data?.current?.cards ?? [];
   const gifts = feast ? giftSummary(feast.notes, cards) : null;
   const waiting = cards.filter(c => !c.photo_path && c.photoUrl).length;
-  const cell = (width - 40 - (COLUMNS - 1) * 10) / COLUMNS;
+  const cell = (width - 32 - (COLUMNS - 1) * GAP) / COLUMNS;
 
   const header = (
     <View style={styles.header}>
@@ -163,9 +169,27 @@ export function FeastScreen({ navigation }: ScreenProps<'Feast'>) {
       ) : null}
 
       {feast ? (
-        <Txt weight="bold" style={styles.section} accessibilityRole="header">
-          الكروت
-        </Txt>
+        <View style={styles.sectionRow}>
+          <Txt weight="bold" style={styles.section} accessibilityRole="header">
+            الكروت
+          </Txt>
+          {cards.length > 0 ? (
+            <Btn
+              height={42}
+              style={[styles.saveAll, saving && styles.pressed]}
+              onPress={() => save(cards)}
+            >
+              <View style={styles.saveAllRow}>
+                <Icon name="download" size={19} color={colors.white} />
+                <Txt weight="semibold" style={styles.saveAllText}>
+                  {saving
+                    ? `${saving.done} من ${saving.ids.size}`
+                    : 'تحميل كل الكروت'}
+                </Txt>
+              </View>
+            </Btn>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );
@@ -175,6 +199,7 @@ export function FeastScreen({ navigation }: ScreenProps<'Feast'>) {
       <StatusBar barStyle="light-content" />
       <FlatList
         data={cards}
+        extraData={saving}
         numColumns={COLUMNS}
         keyExtractor={c => c.id}
         initialNumToRender={9}
@@ -191,22 +216,54 @@ export function FeastScreen({ navigation }: ScreenProps<'Feast'>) {
             </Txt>
           ) : undefined
         }
-        renderItem={({ item }) =>
+        renderItem={({ item, index }) =>
           feast ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => navigation.navigate('FeastCard', { card: item })}
-              style={({ pressed }) => pressed && styles.pressed}
-            >
-              <FeastCardView
-                width={cell}
-                value={item.value}
-                photo={item.photoUrl}
-              />
-            </Pressable>
+            <View style={[styles.tile, { width: cell }]}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  navigation.navigate('FeastCard', { cards, index })
+                }
+                style={({ pressed }) => pressed && styles.pressed}
+              >
+                <FeastCardView
+                  width={cell - FRAME * 2}
+                  value={item.value}
+                  photo={item.photoUrl}
+                />
+              </Pressable>
+              <View style={styles.tools}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="حمّل الكارت"
+                  disabled={!!saving}
+                  onPress={() => save([item])}
+                  style={({ pressed }) => [
+                    styles.tool,
+                    (pressed || saving?.ids.has(item.id)) && styles.pressed,
+                  ]}
+                >
+                  <Icon name="download" size={21} color={colors.teal} />
+                </Pressable>
+                <View style={styles.between} />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="امسح الكارت"
+                  onPress={() => askDeleteCard(item, reload)}
+                  style={({ pressed }) => [
+                    styles.tool,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Icon name="trash" size={20} color={colors.danger} />
+                </Pressable>
+              </View>
+            </View>
           ) : null
         }
       />
+      {/* The clock stays readable over the list. */}
+      <View style={[styles.statusBar, { height: insets.top }]} />
     </View>
   );
 }
@@ -225,6 +282,43 @@ function Total({ label, value }: { label: string; value: string }) {
 const INK = '#4A2B05';
 
 const styles = StyleSheet.create({
+  tile: {
+    padding: FRAME,
+    paddingBottom: 0,
+    borderRadius: 18,
+    backgroundColor: colors.white,
+    shadowColor: '#0E1448',
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  // Under the card, so nothing covers the photo.
+  tools: { flexDirection: 'row', alignItems: 'center' },
+  tool: {
+    flex: 1,
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  between: { width: 1, height: 20, backgroundColor: 'rgba(14, 20, 72, 0.1)' },
+  sectionRow: {
+    marginHorizontal: 20,
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  saveAll: { borderRadius: 13, paddingHorizontal: 16 },
+  saveAllRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  saveAllText: { fontSize: 14, color: colors.white },
+  statusBar: {
+    position: 'absolute',
+    top: 0,
+    start: 0,
+    end: 0,
+    backgroundColor: '#0E1448',
+  },
   root: { flex: 1, backgroundColor: colors.bg },
   header: { gap: 16, marginBottom: 12 },
   hero: {
@@ -299,8 +393,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.dangerBg,
   },
   waitingText: { flex: 1, color: colors.danger },
-  section: { marginHorizontal: 20, fontSize: 18 },
-  row: { gap: 10, paddingHorizontal: 20, marginBottom: 10 },
+  section: { fontSize: 19 },
+  row: { gap: GAP, paddingHorizontal: 16, marginBottom: GAP },
   empty: {
     padding: 24,
     fontSize: 15,

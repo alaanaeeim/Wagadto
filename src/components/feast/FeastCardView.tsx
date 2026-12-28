@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Image,
   ImageSourcePropType,
@@ -8,17 +9,18 @@ import {
   ViewStyle,
 } from 'react-native';
 import { colors } from '../../theme';
+import type { Frame } from '../FaceCamera';
 import { Icon } from '../Icon';
 import { Txt } from '../Txt';
 import { gold } from './art';
 
 // 1200 × 1800, enough to print at 10 × 15 cm.
-const CARDS: Record<number, ImageSourcePropType> = {
+export const CARDS: Record<number, ImageSourcePropType> = {
   5: require('../../../assets/feast/card5.webp'),
   10: require('../../../assets/feast/card10.webp'),
   20: require('../../../assets/feast/card20.webp'),
 };
-const CARD = { width: 1200, height: 1800 };
+export const CARD = { width: 1200, height: 1800 };
 
 // The same church with more sky, trees and snow around it, for whole screens.
 // 0 is the one before the gift is known.
@@ -33,7 +35,7 @@ const SCENE = { width: 1800, height: 2700 };
 const AROUND = { left: 300, top: 450 };
 
 // Where the church door is open in the card, for the photo behind it.
-const DOOR = { left: 340, top: 692, width: 520, height: 722 };
+export const DOOR = { left: 232, top: 532, width: 736, height: 886 };
 
 type Gift = {
   value: number;
@@ -68,6 +70,34 @@ export function FeastCardView({ width, ...gift }: Gift & { width: number }) {
   );
 }
 
+type Size = { width: number; height: number };
+
+/** Where the card is in a scene that fills a screen of this size. */
+function placeIn({ width, height }: Size): Place {
+  // As wide as the screen, but the whole church shows and the scene covers.
+  const u = Math.max(
+    width / SCENE.width,
+    height / SCENE.height,
+    Math.min(width / CARD.width, height / 2250),
+  );
+  return {
+    u,
+    left: (width - SCENE.width * u) / 2 + AROUND.left * u,
+    top: height - SCENE.height * u + AROUND.top * u,
+  };
+}
+
+/** The open door of the scene, as shares of the screen it fills. */
+export function doorIn(size: Size): Frame {
+  const { u, left, top } = placeIn(size);
+  return [
+    (left + DOOR.left * u) / size.width,
+    (top + DOOR.top * u) / size.height,
+    (DOOR.width * u) / size.width,
+    (DOOR.height * u) / size.height,
+  ];
+}
+
 /**
  * The card as a whole screen, with nothing around it: its sky and snow go on
  * to the edges. `live` leaves the door open, to see the camera through it.
@@ -76,28 +106,29 @@ export function FeastScene({
   live = false,
   ...gift
 }: Gift & { live?: boolean }) {
+  // The window is only a first guess: the bars of the phone may not be in it.
   const window = useWindowDimensions();
-  // As wide as the screen, but the whole church shows and the scene covers.
-  const u = Math.max(
-    window.width / SCENE.width,
-    window.height / SCENE.height,
-    Math.min(window.width / CARD.width, window.height / 2250),
-  );
-  const left = (window.width - SCENE.width * u) / 2;
-  const top = window.height - SCENE.height * u;
-  const at = { u, left: left + AROUND.left * u, top: top + AROUND.top * u };
+  const [size, setSize] = useState<Size>(window);
+  const at = placeIn(size);
+  const { u } = at;
   return (
     <View
       accessible={!!gift.value}
       accessibilityLabel={gift.value ? label(gift) : undefined}
       style={styles.scene}
+      onLayout={e => setSize(e.nativeEvent.layout)}
     >
       {live ? null : <Photo {...at} photo={gift.photo} />}
       <Image
         source={SCENES[gift.value] ?? SCENES[20]}
         style={[
           styles.art,
-          { left, top, width: SCENE.width * u, height: SCENE.height * u },
+          {
+            left: at.left - AROUND.left * u,
+            top: at.top - AROUND.top * u,
+            width: SCENE.width * u,
+            height: SCENE.height * u,
+          },
         ]}
         fadeDuration={0}
       />

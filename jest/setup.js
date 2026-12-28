@@ -50,3 +50,11 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
     removeMany: async keys => keys.forEach(k => mockStored.delete(k)),
   },
 }));
+
+jest.mock('react-native-nitro-image', () => ({
+  Images: {
+    createBlankImageAsync: jest.fn(),
+    loadFromEncodedImageDataAsync: jest.fn(),
+    loadFromResourcesAsync: jest.fn(),
+  },
+}));

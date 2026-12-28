@@ -18,6 +18,7 @@ const shapes = {
   gift: (
     <Path d="M4 9h16v4H4zM5.5 13V20.5h13V13M12 9v11.5M12 9C8 9 6.5 7.5 7 5.5S10.5 3.5 12 9c1.5-5.5 4.5-5.5 5-3.5S16 9 12 9z" />
   ),
+  download: <Path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />,
   trash: <Path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />,
   alert: <Path d="M12 4 2.8 19.5h18.4zM12 10v4M12 17v.1" />,
   clock: (

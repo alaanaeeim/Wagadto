@@ -20,7 +20,9 @@ try{ const t0=performance.now(), S=+(q.get('s')||.5), wide=q.has('wide'), W=(wid
  await post((wide?'wraw':'raw')+value+'.png',await new Promise(f=>c.toBlob(f,'image/png')));
  g.globalCompositeOperation='destination-out';g.drawImage(mask,0,0);const sh=document.createElement('canvas');sh.width=W;sh.height=H;const s=sh.getContext('2d');s.fillStyle='#1a0d20';s.fillRect(0,0,W,H);s.globalCompositeOperation='destination-out';s.filter=`blur(${18*S}px)`;s.drawImage(mask,7*S,12*S);s.filter='none';s.globalCompositeOperation='destination-in';s.drawImage(mask,0,0);g.globalCompositeOperation='destination-over';g.globalAlpha=.6;g.drawImage(sh,0,0);g.globalAlpha=1;
  await post((wide?'wbox':'sbox')+value+'.json',JSON.stringify([x0/S,y0/S,(x1+1)/S,(y1+1)/S])); await post((wide?'scene':'card')+value+'.webp',await new Promise(f=>c.toBlob(f,'image/webp',.92)));
+ const card=async(n,type)=>{const k=document.createElement('canvas');k.width=1200*S|0;k.height=1800*S|0;k.getContext('2d').drawImage(c,-300*S,-450*S);await post(n,await new Promise(f=>k.toBlob(f,type,.92)))}; if(wide)await card('card'+value+'.webp','image/webp');
  const im=new Image();im.src='sample.png';await im.decode();const w=x1-x0+4,h=y1-y0+4,z=Math.max(w/im.width,h/im.height);g.globalCompositeOperation='destination-over';g.save();g.beginPath();g.rect(x0-2,y0-2,w,h);g.clip();g.drawImage(im,x0-2+(w-im.width*z)/2,y0-2+(h-im.height*z)/2,im.width*z,im.height*z);g.restore();
+ if(wide)await card('full'+value+'.png','image/png');
  await post((wide?'wide':'full')+value+'.png',await new Promise(f=>c.toBlob(f,'image/png'))); await post('done',String(performance.now()-t0|0));
 }catch(e){await post('error',e.stack||String(e))}
 </script>
