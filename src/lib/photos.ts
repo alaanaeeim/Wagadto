@@ -8,12 +8,24 @@ import { showDialog } from './dialog';
 
 // Built into Hermes, but missing from React Native's types.
 declare const atob: (base64: string) => string;
+declare const btoa: (bytes: string) => string;
 
 type Bucket = 'kid-photos' | 'person-photos' | 'feast-photos';
 
 /** The bytes of a photo, ready to upload. */
 export const bytesOf = (base64: string) =>
   Uint8Array.from(atob(base64), c => c.charCodeAt(0)).buffer;
+
+/** The other way: bytes as text that an image or a file can hold. */
+export function base64Of(buffer: ArrayBuffer) {
+  const bytes = new Uint8Array(buffer);
+  let text = '';
+  // In parts, because a call can't take this many arguments at once.
+  for (let i = 0; i < bytes.length; i += 8192) {
+    text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  }
+  return btoa(text);
+}
 
 // Links are reused while valid, so the phone doesn't download every photo
 // again each time a screen opens.

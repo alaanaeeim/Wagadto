@@ -38,7 +38,7 @@ export type RootStackParamList = {
   Feast: undefined;
   FeastSetup: undefined;
   FeastCamera: undefined;
-  FeastCard: { card: FeastCard };
+  FeastCard: { cards: FeastCard[]; index: number };
   Unsure: undefined;
   Present: { name: string };
 };

@@ -1,6 +1,8 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { FeastCardView } from '../src/components/feast/FeastCardView';
+import { cropOf, Frame } from '../src/components/FaceCamera';
+import { pageAfter } from '../src/components/feast/CardPager';
+import { doorIn, FeastCardView } from '../src/components/feast/FeastCardView';
 import { GiftReveal } from '../src/components/feast/GiftReveal';
 import {
   daysUntil,
@@ -13,6 +15,10 @@ import {
   NoGiftsLeft,
   uploadPhotos,
 } from '../src/lib/feast';
+import { askDeleteCard } from '../src/lib/askDeleteCard';
+import * as dialog from '../src/lib/dialog';
+import { base64Of, bytesOf } from '../src/lib/photos';
+import { coverOf } from '../src/lib/saveCards';
 import { supabase } from '../src/lib/supabase';
 import { poseHint } from '../src/screens/FeastCameraScreen';
 
@@ -43,12 +49,28 @@ test('gifts and money left are counted per value', () => {
   expect(sum).toMatchObject({ left: 2, money: 70, moneyGiven: 30 });
 });
 
-test('the photo waits for a near face that looks at the camera', () => {
-  expect(poseHint({ faces: 0, size: 0, turn: 0 })).toContain('الكاميرا');
-  expect(poseHint({ faces: 1, size: 0.1, turn: 0 })).toBe('قرّب شوية');
-  expect(poseHint({ faces: 1, size: 0.4, turn: 0.5 })).toBe('بص للكاميرا');
-  // Others waiting behind don't stop the line.
-  expect(poseHint({ faces: 4, size: 0.4, turn: 0 })).toBeNull();
+test('a photo is taken again only when the face is not clear', () => {
+  expect(poseHint({ faces: 0, size: 0, turn: 0 })).toContain('مفيش وش');
+  expect(poseHint({ faces: 1, size: 0.1, turn: 0 })).toContain('قرّب');
+  expect(poseHint({ faces: 1, size: 0.4, turn: 0.5 })).toContain('بص');
+  expect(poseHint({ faces: 2, size: 0.4, turn: 0 })).toBeNull();
+});
+
+test.each([
+  [360, 640],
+  [412, 915],
+  [800, 1280],
+])('the door is on the screen and keeps its shape (%i×%i)', (w, h) => {
+  const [left, top, width, height] = doorIn({ width: w, height: h });
+  expect(left + width / 2).toBeCloseTo(0.5, 2);
+  expect(top).toBeGreaterThan(0);
+  expect(top + height).toBeLessThan(0.85);
+  expect((width * w) / (height * h)).toBeCloseTo(736 / 886, 3);
+});
+
+test('photo bytes survive the way to base64 and back', () => {
+  const bytes = Uint8Array.from({ length: 20000 }, (_, i) => i % 256);
+  expect(new Uint8Array(bytesOf(base64Of(bytes.buffer)))).toEqual(bytes);
 });
 
 test('ids are valid and different', () => {
@@ -135,3 +157,46 @@ test.each([false, true])(
     jest.useRealTimers();
   },
 );
+
+test('a card is deleted only after saying yes', () => {
+  const show = jest.spyOn(dialog, 'showDialog').mockImplementation(() => {});
+  const gone = jest.fn();
+  askDeleteCard({ id: 'c1', feast_id: 'f1', value: 10 } as FeastCard, gone);
+  expect(show).toHaveBeenCalledTimes(1);
+  expect(show.mock.calls[0][0].message).toContain('10 جنيه');
+  expect(gone).not.toHaveBeenCalled();
+  show.mockRestore();
+});
+
+test('a photo keeps its shape in the saved card', () => {
+  for (const [w, h] of [
+    [600, 600],
+    [736, 886],
+    [400, 900],
+  ]) {
+    const [left, top, right, bottom] = coverOf(w, h);
+    expect((right - left) / (bottom - top)).toBeCloseTo(736 / 886, 2);
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(right).toBeLessThanOrEqual(w);
+    expect(bottom).toBeLessThanOrEqual(h);
+  }
+});
+
+test('swiping goes one card at a time and stops at the ends', () => {
+  const after = (index: number, dx: number, vx = 0) =>
+    pageAfter(index, 3, dx, vx, 400);
+  expect(after(0, 200)).toBe(1);
+  expect(after(1, -200)).toBe(0);
+  expect(after(1, 40)).toBe(1);
+  expect(after(1, 40, 0.8)).toBe(2);
+  expect(after(0, -300)).toBe(0);
+  expect(after(2, 300)).toBe(2);
+});
+
+test('the photo is cut exactly where the door is', () => {
+  const frame: Frame = [0.25, 0.5, 0.5, 0.25];
+  expect(cropOf({ width: 400, height: 800 }, frame)).toEqual([
+    100, 400, 300, 600,
+  ]);
+});

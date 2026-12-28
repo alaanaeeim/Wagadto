@@ -1,23 +1,18 @@
 import { useIsFocused } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Pressable,
-  StatusBar,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Pressable, StatusBar, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton } from '../components/BackButton';
 import { Btn } from '../components/Btn';
 import { FaceCamera, FaceCameraRef } from '../components/FaceCamera';
 import { gold, paletteOf } from '../components/feast/art';
-import { FeastScene } from '../components/feast/FeastCardView';
+import { doorIn, FeastScene } from '../components/feast/FeastCardView';
 import { GiftReveal } from '../components/feast/GiftReveal';
 import { Icon } from '../components/Icon';
 import { LoadState } from '../components/LoadState';
 import { Txt } from '../components/Txt';
 import { showDialog, showProblem } from '../lib/dialog';
-import { normalize, similarity } from '../lib/faces';
+import { normalize } from '../lib/faces';
 import {
   drawGift,
   FeastCard,
@@ -43,14 +38,8 @@ type Phase =
       shot: FaceResult;
     };
 
-const COME = 'قف قدام الكاميرا وابتسم';
-// Same face as the child who just got a gift, still standing there.
-const SAME = 0.5;
-
-const wait = (ms: number) =>
-  new Promise<void>(resolve => {
-    setTimeout(resolve, ms);
-  });
+const COME = 'ظبط الوش جوه الباب وصوّر';
+const NOT_READY = 'الكاميرا لسه بتفتح، صوّر تاني';
 
 async function load() {
   const feast = await fetchFeast();
@@ -60,29 +49,30 @@ async function load() {
   return feast;
 }
 
-/** What to tell the child before the photo, or null when it is a good one. */
+/** Why the photo has to be taken again, or null when it is a good one. */
 export function poseHint(result: Pick<FaceResult, 'faces' | 'size' | 'turn'>) {
-  // Others wait behind in the line, so only the nearest face counts.
   if (result.faces === 0) {
-    return COME;
+    return 'مفيش وش باين، صوّر تاني';
   }
-  if (result.size < 0.24) {
-    return 'قرّب شوية';
+  // Too small or turned away, the same child would not be known next time.
+  if (result.size < 0.2) {
+    return 'قرّب شوية وصوّر تاني';
   }
-  return Math.abs(result.turn) >= 0.25 ? 'بص للكاميرا' : null;
+  return Math.abs(result.turn) >= 0.35 ? 'بص للكاميرا وصوّر تاني' : null;
 }
 
-/** Each child looks at the camera, and gets a gift and a card on their own. */
+/** Each child is framed in the church door, and gets a gift and a card. */
 export function FeastCameraScreen({ navigation }: ScreenProps<'FeastCamera'>) {
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
   const { data, setData, failed, reload } = useLoad(load);
-  const [position, setPosition] = useState<'front' | 'back'>('front');
+  const [position, setPosition] = useState<'front' | 'back'>('back');
   const [phase, setPhase] = useState<Phase>({ kind: 'looking', hint: COME });
   // The gift whose box has opened; until then nothing gives it away.
   const [openId, setOpenId] = useState<string | null>(null);
   const camera = useRef<FaceCameraRef>(null);
-  const last = useRef<number[] | null>(null);
+  const screen = useRef<{ width: number; height: number } | null>(null);
+  const [busy, setBusy] = useState(false);
   const dataRef = useRef(data);
   useEffect(() => {
     dataRef.current = data;
@@ -98,7 +88,6 @@ export function FeastCameraScreen({ navigation }: ScreenProps<'FeastCamera'>) {
       }
       setPhase({ kind: 'drawing', id: cardId, shot });
       const face = normalize(shot.embedding);
-      last.current = face;
       try {
         const { card, already } = await drawGift({
           cardId,
@@ -129,7 +118,6 @@ export function FeastCameraScreen({ navigation }: ScreenProps<'FeastCamera'>) {
         });
       } catch (e) {
         console.warn('Drawing a gift failed', e);
-        last.current = null;
         if (e instanceof NoGiftsLeft) {
           setPhase({ kind: 'looking', hint: COME });
           showDialog({
@@ -171,63 +159,39 @@ export function FeastCameraScreen({ navigation }: ScreenProps<'FeastCamera'>) {
     [navigation, setData],
   );
 
-  const scanning = focused && !!data && phase.kind === 'looking';
-  useEffect(() => {
-    if (!scanning) {
+  /** The photo is what shows in the door, just as it was framed. */
+  const shoot = async () => {
+    const size = screen.current;
+    if (busy || !size) {
       return;
     }
-    let stopped = false;
-    const say = (hint: string) =>
-      setPhase(p =>
-        p.kind === 'looking' && p.hint !== hint ? { kind: 'looking', hint } : p,
-      );
-    const run = async () => {
-      let ready = false;
-      while (!stopped) {
-        try {
-          // The second good look in a row is the photo.
-          const shot = await camera.current?.scan(ready);
-          if (stopped) {
-            return;
-          }
-          if (shot) {
-            const hint = poseHint(shot);
-            if (shot.faces === 0) {
-              last.current = null;
-            }
-            const same =
-              !hint &&
-              last.current &&
-              similarity(last.current, normalize(shot.embedding)) >= SAME;
-            if (hint || same) {
-              ready = false;
-              say(hint ?? 'اللي بعده يتفضل');
-            } else if (ready) {
-              draw(shot, false);
-              return;
-            } else {
-              ready = true;
-              say('ثانية واحدة…');
-            }
-          }
-          await wait(120);
-        } catch {
-          // The camera is still starting, or the app is in the background.
-          ready = false;
-          await wait(600);
-        }
+    setBusy(true);
+    setPhase({ kind: 'looking', hint: 'متتحركش…' });
+    try {
+      const shot = await camera.current?.scan(true, doorIn(size));
+      const hint = shot && poseHint(shot);
+      if (shot && !hint) {
+        draw(shot, false);
+      } else {
+        setPhase({ kind: 'looking', hint: hint ?? NOT_READY });
       }
-    };
-    run();
-    return () => {
-      stopped = true;
-    };
-  }, [scanning, draw]);
+    } catch (e) {
+      console.warn('Taking the photo failed', e);
+      setPhase({ kind: 'looking', hint: NOT_READY });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const shown = phase.kind === 'card' ? phase : null;
 
   return (
-    <View style={styles.root}>
+    <View
+      style={styles.root}
+      onLayout={e => {
+        screen.current = e.nativeEvent.layout;
+      }}
+    >
       <StatusBar barStyle="light-content" />
       {phase.kind === 'looking' ? (
         <>
@@ -258,12 +222,20 @@ export function FeastCameraScreen({ navigation }: ScreenProps<'FeastCamera'>) {
         </View>
       ) : phase.kind === 'looking' ? (
         <View
-          style={[styles.hint, { paddingBottom: 34 + insets.bottom }]}
+          style={[styles.hint, { paddingBottom: 18 + insets.bottom }]}
           accessibilityLiveRegion="polite"
         >
           <Txt weight="bold" style={styles.hintText}>
             {phase.hint}
           </Txt>
+          <Btn
+            accessibilityLabel="صوّر"
+            onPress={shoot}
+            height={76}
+            style={[styles.shutter, busy && styles.busy]}
+          >
+            <Icon name="camera" size={36} color="#4A2B05" />
+          </Btn>
         </View>
       ) : (
         <GiftReveal
@@ -358,9 +330,17 @@ const styles = StyleSheet.create({
     start: 0,
     end: 0,
     alignItems: 'center',
+    gap: 10,
     paddingHorizontal: 24,
   },
-  hintText: { fontSize: 27, color: INK, textAlign: 'center' },
+  hintText: { fontSize: 20, color: INK, textAlign: 'center' },
+  shutter: {
+    width: 76,
+    borderRadius: 24,
+    paddingHorizontal: 0,
+    backgroundColor: gold.main,
+  },
+  busy: { opacity: 0.5 },
   panel: {
     position: 'absolute',
     bottom: 0,
