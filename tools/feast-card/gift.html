@@ -1,0 +1,17 @@
+<!doctype html><meta charset=utf-8><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/","three/examples/jsm/":"./node_modules/three/examples/jsm/","three-mesh-bvh":"./node_modules/three-mesh-bvh/build/index.module.js","three-gpu-pathtracer":"./node_modules/three-gpu-pathtracer/build/index.module.js"}}</script>
+<script type=module>
+const post=(n,b)=>fetch('/out/'+n,{method:'POST',body:b});
+try{ const THREE=await import('three'), {gift}=await import('./gift.js');
+ const { WebGLPathTracer }=await import('three-gpu-pathtracer'), W=900,H=900, bg=new THREE.Color('#1c2a66');
+ for(const part of ['box','lid']){ const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); r.setSize(W,H,false); r.toneMapping=THREE.NeutralToneMapping; r.toneMappingExposure=.92; const {scene,cam}=gift(part);
+  const grab=()=>{const k=document.createElement('canvas');k.width=W;k.height=H;k.getContext('2d').drawImage(r.domElement,0,0);return k}, px=k=>k.getContext('2d').getImageData(0,0,W,H).data;
+  scene.background=bg; const pt=new WebGLPathTracer(r); pt.tiles.set(1,1); pt.bounces=5; pt.filterGlossyFactor=.6; pt.dynamicLowRes=false; pt.rasterizeScene=false; pt.minSamples=1; pt.fadeDuration=0; pt.setScene(scene,cam);
+  const t0=performance.now(); while(pt.samples<80&&performance.now()-t0<18000){pt.renderSample();r.getContext().readPixels(0,0,1,1,6408,5121,new Uint8Array(4));await new Promise(f=>setTimeout(f))} const c=grab(); await post('ginfo.txt','n '+pt.samples);
+  scene.background=null; r.setClearColor(0,0); r.toneMapping=THREE.NoToneMapping; const keep=new Map(); const pass=f=>{scene.traverse(m=>{if(m.isMesh){if(!keep.has(m))keep.set(m,m.material);m.material=f(keep.get(m))}});r.render(scene,cam);return px(grab())}; const nm=new THREE.MeshNormalMaterial();
+  const alb=pass(m=>new THREE.MeshBasicMaterial({color:m.color})), nrm=pass(()=>nm), all=new Uint8Array(W*H*12); all.set(px(c),0); all.set(alb,W*H*4); all.set(nrm,W*H*8);
+  const out=new Uint8ClampedArray(await(await fetch('/denoise?w='+W+'&h='+H,{method:'POST',body:all})).arrayBuffer()); for(let i=3;i<out.length;i+=4) out[i]=alb[i];
+  const g=c.getContext('2d'); g.putImageData(new ImageData(out,W,H),0,0);
+  await post(part+'.png',await new Promise(f=>c.toBlob(f,'image/png'))); await post(part+'.webp',await new Promise(f=>c.toBlob(f,'image/webp',.92))); }
+ await post('done','0');
+}catch(e){await post('error',e.stack||String(e))}
+</script>

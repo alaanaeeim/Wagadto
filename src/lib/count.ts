@@ -17,3 +17,6 @@ export const kidCount = (n: number) =>
     : n === 2
     ? 'مخدومين اتنين'
     : `${n} ${n <= 10 ? 'مخدومين' : 'مخدوم'}`;
+
+export const dayCount = (n: number) =>
+  n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : `${n} ${n <= 10 ? 'أيام' : 'يوم'}`;

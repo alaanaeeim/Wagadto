@@ -6,6 +6,10 @@ import { AttendanceScreen } from '../screens/AttendanceScreen';
 import { CaptureScreen } from '../screens/CaptureScreen';
 import { ClassScreen } from '../screens/ClassScreen';
 import { ClassesScreen } from '../screens/ClassesScreen';
+import { FeastCameraScreen } from '../screens/FeastCameraScreen';
+import { FeastCardScreen } from '../screens/FeastCardScreen';
+import { FeastScreen } from '../screens/FeastScreen';
+import { FeastSetupScreen } from '../screens/FeastSetupScreen';
 import { KidDetailsScreen } from '../screens/KidDetailsScreen';
 import { KidFormScreen } from '../screens/KidFormScreen';
 import { KidsScreen } from '../screens/KidsScreen';
@@ -70,6 +74,10 @@ export function RootNavigator() {
           <Stack.Screen name="Capture" component={CaptureScreen} />
           <Stack.Screen name="Recognize" component={RecognizeScreen} />
           {/* Design samples; Recognize now covers both, so nothing opens them. */}
+          <Stack.Screen name="Feast" component={FeastScreen} />
+          <Stack.Screen name="FeastSetup" component={FeastSetupScreen} />
+          <Stack.Screen name="FeastCamera" component={FeastCameraScreen} />
+          <Stack.Screen name="FeastCard" component={FeastCardScreen} />
           <Stack.Screen name="Unsure" component={UnsureScreen} />
           <Stack.Screen
             name="Present"

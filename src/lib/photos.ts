@@ -9,7 +9,11 @@ import { showDialog } from './dialog';
 // Built into Hermes, but missing from React Native's types.
 declare const atob: (base64: string) => string;
 
-type Bucket = 'kid-photos' | 'person-photos';
+type Bucket = 'kid-photos' | 'person-photos' | 'feast-photos';
+
+/** The bytes of a photo, ready to upload. */
+export const bytesOf = (base64: string) =>
+  Uint8Array.from(atob(base64), c => c.charCodeAt(0)).buffer;
 
 // Links are reused while valid, so the phone doesn't download every photo
 // again each time a screen opens.
@@ -47,7 +51,7 @@ export async function withPhotos<T extends { photo_path: string | null }>(
 
 /** Uploads a new photo and removes the old one. Returns its path, or null. */
 export async function savePhoto(
-  bucket: Bucket,
+  bucket: 'kid-photos' | 'person-photos',
   table: 'kids' | 'profiles',
   row: { id: string; photo_path: string | null },
   base64: string,
@@ -55,8 +59,7 @@ export async function savePhoto(
   const files = supabase.storage.from(bucket);
   // A new name each time, so no screen shows an old cached photo.
   const path = `${row.id}/${Date.now()}.jpg`;
-  const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-  const upload = await files.upload(path, bytes.buffer, {
+  const upload = await files.upload(path, bytesOf(base64), {
     contentType: 'image/jpeg',
   });
   if (upload.error) {
